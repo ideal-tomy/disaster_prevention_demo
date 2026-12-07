@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>画像確認 | 防災施設コンソール - 翠嶺市</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans JP"', '"Hiragino Kaku Gothic ProN"', '"Yu Gothic"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      background-color: #F4F5F7;
+      color: #111827;
+      font-size: 13px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F4F5F7;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+  </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden bg-[#F4F5F7] text-[#111827]">
+
+  <!-- ==================== 1. 共通グローバルヘッダー (高さ52px) ==================== -->
+  <header class="h-[52px] shrink-0 bg-white border-b border-[#D1D5DB] px-4 flex items-center justify-between z-20">
+    <div class="flex items-center gap-3">
+      <!-- モバイル用メニューボタン -->
+      <button id="mobileMenuBtn" class="lg:hidden p-1.5 rounded text-[#374151] hover:bg-gray-100" aria-label="メニューを開く">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+      </button>
+      <div class="w-8 h-8 rounded-lg bg-[#111827] text-white flex items-center justify-center font-bold text-sm shrink-0">
+        嶺
+      </div>
+      <div class="leading-tight">
+        <div class="font-bold text-[14px] text-[#111827] tracking-tight">防災施設コンソール</div>
+        <div class="text-[11px] text-[#525252]">翠嶺市・施設の点検と開設判定</div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <div class="hidden md:flex items-center gap-2 text-[12px] text-[#374151]">
+        <span class="text-[#525252]">デモの基準日時</span>
+        <span class="font-bold text-[14px] text-[#111827] tabular-nums">14:52</span>
+        <span class="text-[#525252] tabular-nums">2026/09/12</span>
+        <span class="text-[#374151] font-medium">台風第14号接近</span>
+        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-[#FEF3C7] text-[#92400E] border border-[#F59E0B]">
+          注意
+        </span>
+      </div>
+      <button type="button" onclick="showToast('AIアシスタントを開きます（デモ）')" class="h-8 px-3.5 rounded-md bg-[#111827] hover:bg-[#1F2937] text-white text-[12px] font-semibold transition-colors whitespace-nowrap">
+        AIに質問
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== 2. ボディ（サイドバー + メインエリア） ==================== -->
+  <div class="flex flex-1 overflow-hidden relative">
+
+    <!-- 左サイドバー (幅210px) -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 top-[52px] lg:top-0 w-[210px] shrink-0 bg-white border-r border-[#D1D5DB] flex flex-col justify-between z-10 transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+      <nav class="p-2.5 space-y-0.5">
+        <a href="#" onclick="event.preventDefault(); showToast('統合ダッシュボードへ移動（デモ）')" class="flex items-center justify-between px-3 py-2 rounded-md text-[13px] font-medium text-[#374151] hover:bg-[#F3F4F6] transition-colors">
+          <span>統合ダッシュボード</span>
+        </a>
+        <a href="#" onclick="event.preventDefault(); showToast('施設一覧へ移動（デモ）')" class="flex items-center justify-between px-3 py-2 rounded-md text-[13px] font-medium text-[#374151] hover:bg-[#F3F4F6] transition-colors">
+          <span>施設一覧</span>
+        </a>
+        <a href="#" onclick="event.preventDefault(); showToast('インシデント画面へ移動（デモ）')" class="flex items-center justify-between px-3 py-2 rounded-md text-[13px] font-medium text-[#374151] hover:bg-[#F3F4F6] transition-colors">
+          <span>インシデント</span>
+          <span class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold bg-[#FEF3C7] text-[#9A3412] border border-[#FDBA74] tabular-nums">1</span>
+        </a>
+        <a href="#" onclick="event.preventDefault()" class="flex items-center justify-between px-3 py-2 rounded-md text-[13px] font-bold text-[#111827] bg-[#EFF6FF] border border-[#BFDBFE]">
+          <span>画像確認</span>
+          <span id="sidebarUnreviewedBadge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold bg-[#FEF3C7] text-[#9A3412] border border-[#FDBA74] tabular-nums">2</span>
+        </a>
+        <a href="#" onclick="event.preventDefault(); showToast('書類画面へ移動（デモ）')" class="flex items-center justify-between px-3 py-2 rounded-md text-[13px] font-medium text-[#374151] hover:bg-[#F3F4F6] transition-colors">
+          <span>書類</span>
+        </a>
+        <a href="#" onclick="event.preventDefault(); showToast('システム連携画面へ移動（デモ）')" class="flex items-center justify-between px-3 py-2 rounded-md text-[13px] font-medium text-[#374151] hover:bg-[#F3F4F6] transition-colors">
+          <span>システム連携</span>
+        </a>
+        <a href="#" onclick="event.preventDefault(); showToast('AIアシスタント画面へ移動（デモ）')" class="flex items-center justify-between px-3 py-2 rounded-md text-[13px] font-medium text-[#374151] hover:bg-[#F3F4F6] transition-colors">
+          <span>AIアシスタント</span>
+        </a>
+      </nav>
+
+      <div class="p-3 border-t border-[#E5E7EB] text-[11px] text-[#525252]">
+        <div class="font-semibold text-[#374151]">翠嶺市 防災危機管理課</div>
+        <div class="mt-0.5">担当：高木（総務）</div>
+      </div>
+    </aside>
+
+    <!-- モバイル用オーバーレイ -->
+    <div id="sidebarOverlay" class="fixed inset-0 bg-black/30 z-0 hidden lg:hidden"></div>
+
+    <!-- ==================== 3. メインコンテンツエリア ==================== -->
+    <main class="flex-1 flex flex-col min-w-0 overflow-hidden p-4 lg:px-5 lg:py-4 gap-3">
+
+      <!-- タイトル行 -->
+      <div class="flex flex-wrap items-baseline justify-between gap-2 shrink-0">
+        <div class="flex flex-wrap items-baseline gap-3">
+          <h1 class="text-[18px] font-bold text-[#111827] tracking-tight">画像確認</h1>
+          <p class="text-[12px] text-[#525252]">AI検知候補を確認し、職員が「対応が必要／問題なし」を判定</p>
+        </div>
+        <div class="text-[12px] text-[#525252] tabular-nums">
+          表示：<span id="visibleCount" class="font-bold text-[#111827]">4</span> / <span id="totalCount">4</span> 件
+        </div>
+      </div>
+
+      <!-- 1行コンパクトツールバー -->
+      <div class="bg-white border border-[#D1D5DB] rounded-md px-3 py-2 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+        <!-- 左：ステータスフィルタータブ（件数バッジ付き） -->
+        <div id="statusFilterTabs" class="flex flex-wrap items-center gap-1.5" role="tablist">
+          <!-- JSで動的描画 -->
+        </div>
+
+        <!-- 右：施設絞り込みセレクト ＋ キーワード検索 -->
+        <div class="flex flex-wrap items-center gap-2 ml-auto">
+          <select
+            id="facilitySelect"
+            onchange="renderGrid()"
+            class="h-8 px-2.5 rounded border border-[#9CA3AF] bg-white text-[12px] font-medium text-[#111827] focus:outline-none focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB]"
+          >
+            <option value="all">すべての施設</option>
+            <option value="翠嶺市総合体育館">翠嶺市総合体育館</option>
+            <option value="東公民館">東公民館</option>
+            <option value="北公民館">北公民館</option>
+          </select>
+
+          <div class="relative">
+            <svg class="w-3.5 h-3.5 text-[#525252] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+            <input
+              id="searchInput"
+              type="text"
+              placeholder="場所・検知内容・コードで検索"
+              oninput="renderGrid()"
+              class="h-8 w-[200px] sm:w-[220px] pl-8 pr-7 rounded border border-[#9CA3AF] bg-white text-[12px] text-[#111827] placeholder-[#6B7280] focus:outline-none focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB]"
+            />
+            <button id="clearSearchBtn" type="button" onclick="clearSearch()" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-[#6B7280] hover:text-[#111827]" aria-label="検索クリア">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- カードグリッド（スクロール領域） -->
+      <div class="flex-1 overflow-y-auto pr-0.5 pb-4">
+        <div id="cardGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- JSで描画 -->
+        </div>
+
+        <!-- 該当なし表示 -->
+        <div id="emptyState" class="hidden bg-white border border-[#D1D5DB] rounded-md py-12 text-center">
+          <p class="text-[13px] font-semibold text-[#374151]">条件に一致する画像候補はありません</p>
+          <button type="button" onclick="resetFilters()" class="mt-2.5 px-3.5 py-1.5 rounded border border-[#9CA3AF] bg-white hover:bg-gray-50 text-[12px] font-medium text-[#111827]">
+            絞り込みをリセット
+          </button>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ==================== 4. 拡大プレビュー＆メモ編集モーダル ==================== -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true">
+    <div class="bg-white border border-[#D1D5DB] rounded-lg w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+      <!-- モーダルヘッダー -->
+      <div class="px-4 py-3 border-b border-[#D1D5DB] flex items-center justify-between bg-[#F9FAFB] shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="modalStatusBadge"></span>
+          <h2 id="modalTitle" class="text-[15px] font-bold text-[#111827] truncate"></h2>
+        </div>
+        <button type="button" onclick="closeModal()" class="p-1 rounded text-[#525252] hover:bg-gray-200 hover:text-[#111827]" aria-label="閉じる">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- モーダル本体 -->
+      <div class="overflow-y-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- 左：拡大画像（16:9 SVG） -->
+        <div class="lg:col-span-7 flex flex-col gap-2">
+          <div id="modalImageContainer" class="aspect-video w-full rounded border border-[#D1D5DB] overflow-hidden bg-[#111827]"></div>
+          <div id="modalMetaBar" class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#525252] bg-[#F4F5F7] px-3 py-1.5 rounded border border-[#E5E7EB] tabular-nums"></div>
+        </div>
+
+        <!-- 右：詳細情報・判定操作・メモ入力 -->
+        <div class="lg:col-span-5 flex flex-col justify-between gap-3">
+          <div class="space-y-3">
+            <!-- AI検知サマリー -->
+            <div class="p-3 rounded border border-[#D1D5DB] bg-[#F9FAFB]">
+              <div class="text-[11px] font-bold text-[#525252] mb-1">AI検知内容</div>
+              <div id="modalAiText" class="text-[13px] font-bold text-[#111827]"></div>
+              <div class="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
+                <span id="modalConfidence" class="px-2 py-0.5 rounded bg-white border border-[#D1D5DB] font-semibold text-[#374151] tabular-nums"></span>
+                <span id="modalKnowledge" class="px-2 py-0.5 rounded bg-[#EFF6FF] border border-[#BFDBFE] font-semibold text-[#1E40AF] tabular-nums"></span>
+              </div>
+            </div>
+
+            <!-- 確認履歴 -->
+            <div class="text-[12px]">
+              <span class="font-bold text-[#374151]">確認履歴：</span>
+              <span id="modalHistory" class="text-[#525252] tabular-nums"></span>
+            </div>
+
+            <!-- 職員メモ入力 -->
+            <div>
+              <label for="modalMemoInput" class="block text-[12px] font-bold text-[#374151] mb-1">確認メモ（任意）</label>
+              <textarea
+                id="modalMemoInput"
+                rows="3"
+                placeholder="現地への連絡事項や是正状況などを記入（例：施設管理者へ移動を連絡済み）"
+                class="w-full p-2.5 rounded border border-[#9CA3AF] text-[13px] text-[#111827] placeholder-[#6B7280] focus:outline-none focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB]"
+              ></textarea>
+              <div class="mt-1.5 flex justify-end">
+                <button type="button" onclick="saveModalMemo()" class="h-7 px-3 rounded border border-[#9CA3AF] bg-white hover:bg-[#F3F4F6] text-[12px] font-semibold text-[#111827]">
+                  メモを保存
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 判定ボタン（モーダル内） -->
+          <div class="pt-3 border-t border-[#E5E7EB]">
+            <div class="text-[11px] font-bold text-[#525252] mb-2">職員による最終判定</div>
+            <div id="modalActionButtons" class="grid grid-cols-2 gap-2">
+              <!-- JSで描画 -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 簡易トースト通知 -->
+  <div id="toast" class="fixed bottom-4 right-4 bg-[#111827] text-white px-4 py-2.5 rounded-md shadow-lg text-[12px] font-medium opacity-0 pointer-events-none transition-opacity duration-200 z-50">
+  </div>
+
+  <script>
+    // ==================== SVGイラスト生成（外部画像URL不要） ====================
+    function getSceneSvg(type, cameraId, capturedAt) {
+      if (type === 'van') {
+        // 1. 雨天の搬入口に停まる白いバン（青枠バウンディングボックス）
+        return `
+          <svg viewBox="0 0 640 360" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="skyRain" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#475569"/>
+                <stop offset="100%" stop-color="#64748B"/>
+              </linearGradient>
+              <linearGradient id="wetAsphalt" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#334155"/>
+                <stop offset="100%" stop-color="#1E293B"/>
+              </linearGradient>
+            </defs>
+            <!-- 背景：曇天と濡れたアスファルト -->
+            <rect width="640" height="175" fill="url(#skyRain)"/>
+            <rect y="175" width="640" height="185" fill="url(#wetAsphalt)"/>
+            <!-- 体育館外壁・シャッター -->
+            <polygon points="0,45 450,75 450,210 0,245" fill="#CBD5E1"/>
+            <polygon points="0,45 450,75 450,92 0,68" fill="#94A3B8"/>
+            <!-- 搬入口シャッター（奥） -->
+            <polygon points="155,112 330,122 330,214 155,228" fill="#475569" stroke="#334155" stroke-width="2"/>
+            <line x1="155" y1="132" x2="330" y2="140" stroke="#64748B" stroke-width="1.5"/>
+            <line x1="155" y1="152" x2="330" y2="158" stroke="#64748B" stroke-width="1.5"/>
+            <line x1="155" y1="172" x2="330" y2="176" stroke="#64748B" stroke-width="1.5"/>
+            <line x1="155" y1="192" x2="330" y2="194" stroke="#64748B" stroke-width="1.5"/>
+            <!-- 路面反射（雨） -->
+            <ellipse cx="310" cy="285" rx="150" ry="26" fill="#94A3B8" opacity="0.16"/>
+            <line x1="80" y1="260" x2="210" y2="235" stroke="#FACC15" stroke-width="4" opacity="0.6"/>
+            <line x1="420" y1="265" x2="520" y2="240" stroke="#FACC15" stroke-width="4" opacity="0.6"/>
+
+            <!-- 白バン本体 -->
+            <g transform="translate(215, 138)">
+              <!-- 影 -->
+              <ellipse cx="115" cy="116" rx="108" ry="16" fill="#0F172A" opacity="0.65"/>
+              <!-- ボディ側面・前面 -->
+              <path d="M18,52 L44,16 L195,12 C205,12 212,19 214,29 L222,74 L222,102 L12,102 L12,68 Z" fill="#F8FAFC" stroke="#94A3B8" stroke-width="2"/>
+              <!-- フロントガラス -->
+              <path d="M26,50 L48,22 L92,20 L86,52 Z" fill="#1E293B"/>
+              <path d="M32,48 L50,25 L68,24 L56,48 Z" fill="#38BDF8" opacity="0.22"/>
+              <!-- サイドウィンドウ -->
+              <rect x="98" y="21" width="46" height="30" rx="2" fill="#334155"/>
+              <rect x="150" y="20" width="52" height="30" rx="2" fill="#334155"/>
+              <!-- ヘッドライト・グリル -->
+              <rect x="14" y="64" width="14" height="10" rx="2" fill="#FEF08A"/>
+              <rect x="12" y="84" width="210" height="8" fill="#CBD5E1"/>
+              <!-- ナンバープレート -->
+              <rect x="28" y="82" width="24" height="11" rx="1" fill="#E2E8F0" stroke="#64748B" stroke-width="1"/>
+              <!-- タイヤ -->
+              <circle cx="56" cy="102" r="18" fill="#0F172A"/>
+              <circle cx="56" cy="102" r="9" fill="#94A3B8"/>
+              <circle cx="178" cy="102" r="18" fill="#0F172A"/>
+              <circle cx="178" cy="102" r="9" fill="#94A3B8"/>
+            </g>
+
+            <!-- 雨粒ライン -->
+            <g stroke="#E2E8F0" stroke-width="1" opacity="0.35">
+              <line x1="90" y1="20" x2="75" y2="85"/>
+              <line x1="180" y1="40" x2="165" y2="105"/>
+              <line x1="320" y1="15" x2="305" y2="80"/>
+              <line x1="480" y1="30" x2="465" y2="95"/>
+              <line x1="560" y1="60" x2="545" y2="125"/>
+              <line x1="130" y1="180" x2="115" y2="245"/>
+              <line x1="510" y1="190" x2="495" y2="255"/>
+            </g>
+
+            <!-- AIバウンディングボックス（青） -->
+            <rect x="218" y="142" width="232" height="122" fill="#2563EB" fill-opacity="0.12" stroke="#3B82F6" stroke-width="2.5"/>
+            <rect x="218" y="120" width="148" height="22" fill="#2563EB"/>
+            <text x="224" y="135" fill="#FFFFFF" font-size="12" font-weight="700" font-family="sans-serif">車両 白バン  94%</text>
+
+            <!-- 防犯カメラ風タイムスタンプ（下部バー） -->
+            <rect x="0" y="334" width="640" height="26" fill="#000000" fill-opacity="0.65"/>
+            <text x="12" y="351" fill="#F8FAFC" font-size="11" font-family="monospace">${cameraId}  |  ${capturedAt}  [REC]</text>
+            <circle cx="622" cy="347" r="4" fill="#EF4444"/>
+          </svg>
+        `;
+      }
+
+      if (type === 'exit') {
+        // 2. 非常口前の備品（緑の誘導灯＋ドア前の長机と青コンテナ・赤枠バウンディングボックス）
+        return `
+          <svg viewBox="0 0 640 360" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg">
+            <!-- 建物外壁・軒下 -->
+            <rect width="640" height="360" fill="#94A3B8"/>
+            <rect x="0" y="0" width="640" height="58" fill="#475569"/>
+            <rect x="0" y="258" width="640" height="102" fill="#64748B"/>
+            <!-- タイル目地 -->
+            <line x1="0" y1="258" x2="640" y2="258" stroke="#334155" stroke-width="2"/>
+            <!-- 非常口スチールドア -->
+            <rect x="170" y="88" width="190" height="170" fill="#CBD5E1" stroke="#475569" stroke-width="3"/>
+            <line x1="265" y1="88" x2="265" y2="258" stroke="#475569" stroke-width="2"/>
+            <rect x="242" y="168" width="12" height="24" rx="2" fill="#334155"/>
+            <rect x="276" y="168" width="12" height="24" rx="2" fill="#334155"/>
+
+            <!-- 非常口誘導灯（緑） -->
+            <rect x="228" y="56" width="74" height="26" rx="2" fill="#15803D" stroke="#DCFCE7" stroke-width="1.5"/>
+            <rect x="234" y="61" width="18" height="16" fill="#FFFFFF"/>
+            <text x="257" y="73" fill="#FFFFFF" font-size="11" font-weight="700" font-family="sans-serif">非常口</text>
+
+            <!-- 立てかけた折りたたみ長机（複数） -->
+            <g transform="translate(152, 165)">
+              <rect x="0" y="18" width="120" height="82" rx="2" fill="#78716C" stroke="#44403C" stroke-width="2"/>
+              <rect x="10" y="12" width="120" height="82" rx="2" fill="#A8A29E" stroke="#44403C" stroke-width="2"/>
+              <rect x="20" y="6" width="120" height="82" rx="2" fill="#D6D3D1" stroke="#44403C" stroke-width="2"/>
+              <line x1="35" y1="88" x2="35" y2="108" stroke="#292524" stroke-width="4"/>
+              <line x1="125" y1="88" x2="125" y2="108" stroke="#292524" stroke-width="4"/>
+            </g>
+
+            <!-- 積まれた青いコンテナボックス -->
+            <g transform="translate(308, 186)">
+              <rect x="0" y="42" width="84" height="44" rx="2" fill="#2563EB" stroke="#1E3A8A" stroke-width="2"/>
+              <rect x="8" y="50" width="68" height="10" fill="#1D4ED8"/>
+              <rect x="4" y="0" width="80" height="42" rx="2" fill="#3B82F6" stroke="#1E3A8A" stroke-width="2"/>
+              <rect x="12" y="8" width="64" height="10" fill="#2563EB"/>
+            </g>
+
+            <!-- AIバウンディングボックス（赤） -->
+            <rect x="142" y="158" width="262" height="122" fill="#DC2626" fill-opacity="0.14" stroke="#EF4444" stroke-width="2.5"/>
+            <rect x="142" y="136" width="182" height="22" fill="#DC2626"/>
+            <text x="148" y="151" fill="#FFFFFF" font-size="12" font-weight="700" font-family="sans-serif">非常口前 障害物  91%</text>
+
+            <!-- タイムスタンプ -->
+            <rect x="0" y="334" width="640" height="26" fill="#000000" fill-opacity="0.65"/>
+            <text x="12" y="351" fill="#F8FAFC" font-size="11" font-family="monospace">${cameraId}  |  ${capturedAt}  [SNAP]</text>
+            <circle cx="622" cy="347" r="4" fill="#EF4444"/>
+          </svg>
+        `;
+      }
+
+      if (type === 'wall') {
+        // 3. 外壁の剥離・ひび割れ（オレンジ枠バウンディングボックス）
+        return `
+          <svg viewBox="0 0 640 360" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg">
+            <!-- 外壁ベース（ベージュ・グレー系タイル） -->
+            <rect width="640" height="360" fill="#D6D3D1"/>
+            <!-- タイル目地パターン -->
+            <g stroke="#A8A29E" stroke-width="1.5">
+              <line x1="0" y1="60" x2="640" y2="60"/>
+              <line x1="0" y1="120" x2="640" y2="120"/>
+              <line x1="0" y1="180" x2="640" y2="180"/>
+              <line x1="0" y1="240" x2="640" y2="240"/>
+              <line x1="0" y1="300" x2="640" y2="300"/>
+              <line x1="120" y1="0" x2="120" y2="360"/>
+              <line x1="240" y1="0" x2="240" y2="360"/>
+              <line x1="360" y1="0" x2="360" y2="360"/>
+              <line x1="480" y1="0" x2="480" y2="360"/>
+            </g>
+            <!-- 雨だれ汚れ -->
+            <rect x="220" y="0" width="160" height="360" fill="#78716C" opacity="0.12"/>
+            <!-- 剥離箇所（モルタル下地露出） -->
+            <polygon points="248,132 325,124 358,166 332,212 262,204 238,168" fill="#57534E" stroke="#292524" stroke-width="2"/>
+            <polygon points="262,144 314,138 334,168 318,194 270,188" fill="#44403C"/>
+            <!-- ひび割れ（亀裂） -->
+            <polyline points="238,168 205,186 184,224 176,262" fill="none" stroke="#1C1917" stroke-width="3" stroke-linecap="round"/>
+            <polyline points="358,166 392,152 426,122 448,88" fill="none" stroke="#1C1917" stroke-width="2.5" stroke-linecap="round"/>
+            <polyline points="332,212 355,248 346,282" fill="none" stroke="#1C1917" stroke-width="2" stroke-linecap="round"/>
+
+            <!-- AIバウンディングボックス（オレンジ） -->
+            <rect x="168" y="96" width="286" height="186" fill="#D97706" fill-opacity="0.14" stroke="#F59E0B" stroke-width="2.5"/>
+            <rect x="168" y="74" width="186" height="22" fill="#D97706"/>
+            <text x="174" y="89" fill="#FFFFFF" font-size="12" font-weight="700" font-family="sans-serif">外壁 剥離・ひび割れ  82%</text>
+
+            <!-- タイムスタンプ -->
+            <rect x="0" y="334" width="640" height="26" fill="#000000" fill-opacity="0.65"/>
+            <text x="12" y="351" fill="#F8FAFC" font-size="11" font-family="monospace">${cameraId}  |  ${capturedAt}  [REC]</text>
+            <circle cx="622" cy="347" r="4" fill="#F59E0B"/>
+          </svg>
+        `;
+      }
+
+      // 4. 北公民館 正面エントランス（雨天の水たまり）
+      return `
+        <svg viewBox="0 0 640 360" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg">
+          <!-- 玄関ポーチ背景 -->
+          <rect width="640" height="180" fill="#64748B"/>
+          <!-- 自動ドアガラス -->
+          <rect x="140" y="30" width="360" height="150" fill="#334155" stroke="#94A3B8" stroke-width="4"/>
+          <line x1="320" y1="30" x2="320" y2="180" stroke="#94A3B8" stroke-width="3"/>
+          <rect x="155" y="45" width="145" height="120" fill="#CBD5E1" opacity="0.22"/>
+          <rect x="335" y="45" width="145" height="120" fill="#CBD5E1" opacity="0.22"/>
+          <!-- 玄関タイル床 -->
+          <rect y="180" width="640" height="180" fill="#94A3B8"/>
+          <g stroke="#64748B" stroke-width="1">
+            <line x1="0" y1="220" x2="640" y2="220"/>
+            <line x1="0" y1="265" x2="640" y2="265"/>
+            <line x1="0" y1="310" x2="640" y2="310"/>
+          </g>
+          <!-- 入口マット -->
+          <rect x="210" y="184" width="220" height="32" fill="#334155"/>
+          <!-- 水たまり（滞水） -->
+          <ellipse cx="325" cy="268" rx="135" ry="34" fill="#0284C7" opacity="0.38"/>
+          <ellipse cx="310" cy="264" rx="95" ry="20" fill="#38BDF8" opacity="0.35"/>
+          <ellipse cx="340" cy="272" rx="45" ry="8" fill="#E0F2FE" opacity="0.4"/>
+
+          <!-- AIバウンディングボックス（シアン/グリーン系） -->
+          <rect x="180" y="226" width="290" height="82" fill="#0EA5E9" fill-opacity="0.12" stroke="#0EA5E9" stroke-width="2.5" stroke-dasharray="6 3"/>
+          <rect x="180" y="204" width="168" height="22" fill="#0284C7"/>
+          <text x="186" y="219" fill="#FFFFFF" font-size="12" font-weight="700" font-family="sans-serif">入口付近 滞水疑い  76%</text>
+
+          <!-- タイムスタンプ -->
+          <rect x="0" y="334" width="640" height="26" fill="#000000" fill-opacity="0.65"/>
+          <text x="12" y="351" fill="#F8FAFC" font-size="11" font-family="monospace">${cameraId}  |  ${capturedAt}  [REC]</text>
+          <circle cx="622" cy="347" r="4" fill="#22C55E"/>
+        </svg>
+      `;
+    }
+
+    // ==================== 初期データ（4件） ====================
+    const imageItems = [
+      {
+        id: 'IMG-001',
+        facility: '翠嶺市総合体育館',
+        location: '東側搬入口',
+        status: 'unreviewed', // unreviewed | action_required | ok
+        aiDetection: '車両 白バン（搬入口の占有）',
+        confidence: 94,
+        capturedAt: '2026/09/12 14:08',
+        cameraId: 'CAM-総合-E01',
+        knowledgeCode: 'K-D3',
+        reviewedInfo: null,
+        memo: '',
+        svgType: 'van'
+      },
+      {
+        id: 'IMG-002',
+        facility: '翠嶺市総合体育館',
+        location: '非常口前の備品',
+        status: 'action_required',
+        aiDetection: '非常口前の障害物（備品・コンテナ）',
+        confidence: 91,
+        capturedAt: '2026/09/09 10:24',
+        cameraId: 'CAM-総合-W04',
+        knowledgeCode: 'K-F4',
+        reviewedInfo: '対応が必要（2026/09/09 高木・総務）',
+        memo: '施設管理者に移動を依頼中。開設前に再確認が必要。',
+        svgType: 'exit'
+      },
+      {
+        id: 'IMG-003',
+        facility: '東公民館',
+        location: '西側外壁',
+        status: 'unreviewed',
+        aiDetection: '外壁の剥離・ひび割れ疑い',
+        confidence: 82,
+        capturedAt: '2026/09/12 13:45',
+        cameraId: 'CAM-東公-W02',
+        knowledgeCode: 'K-W1',
+        reviewedInfo: null,
+        memo: '',
+        svgType: 'wall'
+      },
+      {
+        id: 'IMG-004',
+        facility: '北公民館',
+        location: '正面エントランス',
+        status: 'ok',
+        aiDetection: '入口付近の滞水・水たまり',
+        confidence: 76,
+        capturedAt: '2026/09/12 14:15',
+        cameraId: 'CAM-北公-N01',
+        knowledgeCode: 'K-E2',
+        reviewedInfo: '問題なし（2026/09/12 14:20 佐藤・防災課）',
+        memo: '排水良好・通行に支障なし。',
+        svgType: 'puddle'
+      }
+    ];
+
+    // ==================== 状態管理 ====================
+    let currentStatusFilter = 'all';
+    let activeModalItemId = null;
+
+    // ==================== バッジ生成ヘルパー ====================
+    function getStatusBadgeHtml(status, overlay = false) {
+      const shadow = overlay ? 'shadow-sm' : '';
+      if (status === 'unreviewed') {
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-[#D97706] text-white border border-[#B45309] ${shadow}">未入力</span>`;
+      }
+      if (status === 'action_required') {
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-[#DC2626] text-white border border-[#B91C1C] ${shadow}">対応が必要</span>`;
+      }
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-[#16A34A] text-white border border-[#15803D] ${shadow}">問題なし</span>`;
+    }
+
+    // ==================== ステータスフィルタータブ描画 ====================
+    function renderStatusTabs() {
+      const counts = {
+        all: imageItems.length,
+        unreviewed: imageItems.filter(i => i.status === 'unreviewed').length,
+        action_required: imageItems.filter(i => i.status === 'action_required').length,
+        ok: imageItems.filter(i => i.status === 'ok').length,
+      };
+
+      // サイドバーの未入力件数バッジも連動更新
+      const sidebarBadge = document.getElementById('sidebarUnreviewedBadge');
+      sidebarBadge.textContent = counts.unreviewed;
+      sidebarBadge.classList.toggle('hidden', counts.unreviewed === 0);
+
+      const tabs = [
+        { id: 'all', label: 'すべて', count: counts.all },
+        { id: 'unreviewed', label: '未入力', count: counts.unreviewed },
+        { id: 'action_required', label: '対応が必要', count: counts.action_required },
+        { id: 'ok', label: '問題なし', count: counts.ok },
+      ];
+
+      const container = document.getElementById('statusFilterTabs');
+      container.innerHTML = tabs.map(tab => {
+        const isActive = currentStatusFilter === tab.id;
+        const btnStyle = isActive
+          ? 'bg-[#111827] text-white border-[#111827] font-bold'
+          : 'bg-white text-[#374151] border-[#D1D5DB] hover:bg-[#F3F4F6] font-medium';
+        const badgeStyle = isActive
+          ? 'bg-white/20 text-white'
+          : 'bg-[#F3F4F6] text-[#374151]';
+        return `
+          <button
+            type="button"
+            onclick="setStatusFilter('${tab.id}')"
+            class="h-8 px-2.5 rounded-md border text-[12px] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${btnStyle}"
+          >
+            <span>${tab.label}</span>
+            <span class="px-1.5 py-0.2 rounded-full text-[11px] font-bold tabular-nums ${badgeStyle}">${tab.count}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // ==================== カードグリッド描画 ====================
+    function renderGrid() {
+      const facilityVal = document.getElementById('facilitySelect').value;
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      document.getElementById('clearSearchBtn').classList.toggle('hidden', query === '');
+
+      const filtered = imageItems.filter(item => {
+        if (currentStatusFilter !== 'all' && item.status !== currentStatusFilter) return false;
+        if (facilityVal !== 'all' && item.facility !== facilityVal) return false;
+        if (query) {
+          const target = `${item.facility} ${item.location} ${item.aiDetection} ${item.knowledgeCode} ${item.cameraId} ${item.memo}`.toLowerCase();
+          if (!target.includes(query)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('visibleCount').textContent = filtered.length;
+      document.getElementById('totalCount').textContent = imageItems.length;
+      document.getElementById('emptyState').classList.toggle('hidden', filtered.length > 0);
+
+      const grid = document.getElementById('cardGrid');
+      grid.innerHTML = filtered.map(item => {
+        const isAction = item.status === 'action_required';
+        const isOk = item.status === 'ok';
+
+        // 判定ボタンのスタイル（選択中を明確に強調）
+        const actionBtnClass = isAction
+          ? 'bg-[#DC2626] text-white border-[#B91C1C] font-bold shadow-inner'
+          : 'bg-white text-[#374151] border-[#D1D5DB] hover:bg-[#FEF2F2] hover:text-[#991B1B] hover:border-[#FCA5A5] font-semibold';
+
+        const okBtnClass = isOk
+          ? 'bg-[#16A34A] text-white border-[#15803D] font-bold shadow-inner'
+          : 'bg-white text-[#374151] border-[#D1D5DB] hover:bg-[#F0FDF4] hover:text-[#166534] hover:border-[#86EFAC] font-semibold';
+
+        const historyHtml = item.reviewedInfo
+          ? `<span class="text-[#374151] font-medium">${item.reviewedInfo}</span>`
+          : `<span class="text-[#B45309] font-semibold">未確認（職員の判定待ち）</span>`;
+
+        const memoHtml = item.memo
+          ? `<div class="mt-1.5 text-[11px] text-[#374151] bg-[#F4F5F7] border border-[#E5E7EB] rounded px-2 py-1 truncate" title="${item.memo}">メモ：${item.memo}</div>`
+          : '';
+
+        return `
+          <article class="bg-white border border-[#D1D5DB] rounded-md overflow-hidden flex flex-col">
+            <!-- 上部：16:9 画像エリア -->
+            <div class="relative aspect-video bg-[#111827] cursor-pointer group overflow-hidden border-b border-[#D1D5DB]" onclick="openModal('${item.id}')">
+              ${getSceneSvg(item.svgType, item.cameraId, item.capturedAt)}
+
+              <!-- 左上：ステータスバッジ -->
+              <div class="absolute top-2.5 left-2.5 pointer-events-none">
+                ${getStatusBadgeHtml(item.status, true)}
+              </div>
+
+              <!-- 右上：拡大ボタン -->
+              <button
+                type="button"
+                onclick="event.stopPropagation(); openModal('${item.id}')"
+                class="absolute top-2.5 right-2.5 h-7 px-2 rounded bg-black/70 hover:bg-black/90 text-white text-[11px] font-medium inline-flex items-center gap-1 border border-white/20 transition-colors"
+                title="画像を拡大して詳細・メモを編集"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"/>
+                </svg>
+                <span>拡大</span>
+              </button>
+            </div>
+
+            <!-- 中段：メタ情報・AI検知内容（パディング12px〜14px） -->
+            <div class="p-3.5 flex-1 flex flex-col justify-between gap-2">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <h2 class="text-[15px] font-bold text-[#111827] leading-snug">
+                    ${item.facility}　${item.location}
+                  </h2>
+                  <button
+                    type="button"
+                    onclick="openModal('${item.id}')"
+                    class="text-[11px] font-semibold text-[#1D4ED8] hover:underline whitespace-nowrap shrink-0 mt-0.5"
+                  >
+                    メモ編集
+                  </button>
+                </div>
+
+                <!-- AI検知バッジ＋ナレッジコード -->
+                <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-[#F3F4F6] text-[#111827] border border-[#D1D5DB]">
+                    AI検知：${item.aiDetection}（${item.confidence}%）
+                  </span>
+                  <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE] tabular-nums">
+                    ナレッジ ${item.knowledgeCode}
+                  </span>
+                </div>
+              </div>
+
+              <!-- 撮影日時・カメラID・確認履歴 -->
+              <div class="pt-2 border-t border-[#E5E7EB] space-y-1 text-[11px] tabular-nums">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-[#525252]">
+                  <span>撮影：${item.capturedAt}</span>
+                  <span>カメラ：${item.cameraId}</span>
+                </div>
+                <div class="text-[12px]">
+                  <span class="text-[#525252]">確認：</span>${historyHtml}
+                </div>
+                ${memoHtml}
+              </div>
+            </div>
+
+            <!-- 下段：判定アクションフッター（横幅いっぱい50%ずつ） -->
+            <div class="px-3.5 py-2.5 bg-[#F9FAFB] border-t border-[#D1D5DB] grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onclick="updateStatus('${item.id}', 'action_required')"
+                class="h-9 rounded border text-[13px] inline-flex items-center justify-center gap-1.5 transition-colors ${actionBtnClass}"
+              >
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                </svg>
+                <span>対応が必要</span>
+              </button>
+              <button
+                type="button"
+                onclick="updateStatus('${item.id}', 'ok')"
+                class="h-9 rounded border text-[13px] inline-flex items-center justify-center gap-1.5 transition-colors ${okBtnClass}"
+              >
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                </svg>
+                <span>問題なし</span>
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // ==================== 判定更新（リアルタイム連動） ====================
+    function updateStatus(id, newStatus) {
+      const item = imageItems.find(i => i.id === id);
+      if (!item) return;
+
+      item.status = newStatus;
+      const label = newStatus === 'action_required' ? '対応が必要' : '問題なし';
+      item.reviewedInfo = `${label}（2026/09/12 14:52 高木・総務）`;
+
+      renderStatusTabs();
+      renderGrid();
+
+      // モーダルが開いている場合はモーダル内も即時更新
+      if (activeModalItemId === id) {
+        syncModalContent(item);
+      }
+
+      showToast(`「${item.facility} ${item.location}」を『${label}』に更新しました`);
+    }
+
+    // ==================== モーダル制御 ====================
+    function openModal(id) {
+      const item = imageItems.find(i => i.id === id);
+      if (!item) return;
+      activeModalItemId = id;
+      syncModalContent(item);
+
+      const modal = document.getElementById('detailModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function syncModalContent(item) {
+      document.getElementById('modalStatusBadge').innerHTML = getStatusBadgeHtml(item.status, false);
+      document.getElementById('modalTitle').textContent = `${item.facility}　${item.location}`;
+      document.getElementById('modalImageContainer').innerHTML = getSceneSvg(item.svgType, item.cameraId, item.capturedAt);
+      document.getElementById('modalMetaBar').innerHTML = `
+        <span>撮影日時：${item.capturedAt}</span>
+        <span>カメラID：${item.cameraId}</span>
+      `;
+      document.getElementById('modalAiText').textContent = item.aiDetection;
+      document.getElementById('modalConfidence').textContent = `AI信頼度：${item.confidence}%`;
+      document.getElementById('modalKnowledge').textContent = `ナレッジ ${item.knowledgeCode}`;
+      document.getElementById('modalHistory').textContent = item.reviewedInfo || '未確認（職員の判定待ち）';
+      document.getElementById('modalMemoInput').value = item.memo || '';
+
+      const isAction = item.status === 'action_required';
+      const isOk = item.status === 'ok';
+      const actionBtnClass = isAction
+        ? 'bg-[#DC2626] text-white border-[#B91C1C] font-bold'
+        : 'bg-white text-[#374151] border-[#D1D5DB] hover:bg-[#FEF2F2] hover:text-[#991B1B] font-semibold';
+      const okBtnClass = isOk
+        ? 'bg-[#16A34A] text-white border-[#15803D] font-bold'
+        : 'bg-white text-[#374151] border-[#D1D5DB] hover:bg-[#F0FDF4] hover:text-[#166534] font-semibold';
+
+      document.getElementById('modalActionButtons').innerHTML = `
+        <button type="button" onclick="updateStatus('${item.id}', 'action_required')" class="h-9 rounded border text-[13px] inline-flex items-center justify-center gap-1.5 transition-colors ${actionBtnClass}">
+          <span>対応が必要</span>
+        </button>
+        <button type="button" onclick="updateStatus('${item.id}', 'ok')" class="h-9 rounded border text-[13px] inline-flex items-center justify-center gap-1.5 transition-colors ${okBtnClass}">
+          <span>問題なし</span>
+        </button>
+      `;
+    }
+
+    function saveModalMemo() {
+      if (!activeModalItemId) return;
+      const item = imageItems.find(i => i.id === activeModalItemId);
+      if (!item) return;
+      item.memo = document.getElementById('modalMemoInput').value.trim();
+      renderGrid();
+      showToast('確認メモを保存しました');
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('detailModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      activeModalItemId = null;
+    }
+
+    // モーダル背景クリック・ESCキーで閉じる
+    document.getElementById('detailModal').addEventListener('click', (e) => {
+      if (e.target.id === 'detailModal') closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && activeModalItemId) closeModal();
+    });
+
+    // ==================== フィルター・検索制御 ====================
+    function setStatusFilter(status) {
+      currentStatusFilter = status;
+      renderStatusTabs();
+      renderGrid();
+    }
+
+    function clearSearch() {
+      document.getElementById('searchInput').value = '';
+      renderGrid();
+    }
+
+    function resetFilters() {
+      currentStatusFilter = 'all';
+      document.getElementById('facilitySelect').value = 'all';
+      document.getElementById('searchInput').value = '';
+      renderStatusTabs();
+      renderGrid();
+    }
+
+    // モバイルサイドバー開閉
+    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+    const sidebar = document.getElementById('sidebar');
+    const sidebarOverlay = document.getElementById('sidebarOverlay');
+    function toggleSidebar() {
+      sidebar.classList.toggle('-translate-x-full');
+      sidebarOverlay.classList.toggle('hidden');
+    }
+    mobileMenuBtn.addEventListener('click', toggleSidebar);
+    sidebarOverlay.addEventListener('click', toggleSidebar);
+
+    // 簡易トースト
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0');
+      }, 2400);
+    }
+
+    // 初期描画
+    renderStatusTabs();
+    renderGrid();
+  </script>
+</body>
+</html>

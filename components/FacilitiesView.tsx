@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { StatusPill } from "@/components/StatusPill";
@@ -9,7 +9,7 @@ import {
   INCIDENT,
   dueLabel,
   judgmentLabel,
-  type DueKind,
+  type CheckCells,
   type Facility,
   type Judgment
 } from "@/data/suirei";
@@ -19,7 +19,14 @@ type StatusFilter = Judgment | "";
 type DueFilter = "overdue" | "thisMonth" | "none" | "";
 
 const STATUS_CHIPS: Judgment[] = ["usable", "conditional", "unusable", "unknown"];
-const DUE_CHIPS: DueFilter[] = ["overdue", "thisMonth", "none"];
+const DUE_CHIPS = ["overdue", "thisMonth", "none"] as const;
+const CHECKS: { key: keyof CheckCells; label: string }[] = [
+  { key: "fire", label: "消防" },
+  { key: "gen", label: "発電機" },
+  { key: "tank", label: "受水槽" },
+  { key: "wall", label: "外壁" },
+  { key: "door", label: "扉" }
+];
 
 function Mark({ facility, view }: { facility: Facility; view: View }) {
   const kind = view === "daily" ? facility.due : facility.judgment;
@@ -70,16 +77,27 @@ export function FacilitiesView({
     setDraft(q);
   }, [q]);
 
-  const rows = useMemo(() => {
-    return FACILITIES.filter((facility) => {
-      if (q && !facility.name.includes(q)) return false;
-      if (view === "shelter" && status && facility.judgment !== status) return false;
-      if (view === "daily" && due && facility.due !== due) return false;
-      return true;
-    });
-  }, [view, status, due, q]);
-
-  const filtered = Boolean(q || (view === "shelter" && status) || (view === "daily" && due));
+  const query = draft.trim().toLowerCase();
+  const rows = FACILITIES.filter((facility) => {
+    if (query && !facility.name.toLowerCase().includes(query) &&
+      !(facility.id === "F01" && INCIDENT.id.toLowerCase().includes(query))) return false;
+    if (view === "shelter" && status && facility.judgment !== status) return false;
+    if (view === "daily" && due && facility.due !== due) return false;
+    return true;
+  });
+  const chips = view === "daily"
+    ? DUE_CHIPS.map((kind) => ({
+        label: dueLabel(kind),
+        count: FACILITIES.filter((facility) => facility.due === kind).length,
+        active: due === kind,
+        select: () => push({ due: kind, facility: null })
+      }))
+    : STATUS_CHIPS.map((kind) => ({
+        label: judgmentLabel(kind),
+        count: FACILITIES.filter((facility) => facility.judgment === kind).length,
+        active: status === kind,
+        select: () => push({ status: kind, facility: null })
+      }));
 
   useEffect(() => {
     if (!facilityId || facilityId === "F01") {
@@ -103,7 +121,7 @@ export function FacilitiesView({
         facility: next.facility === null ? undefined : (next.facility ?? (facilityId && facilityId !== "F01" ? facilityId : undefined)),
         status: nextView === "shelter" ? (next.status === null ? "" : (next.status ?? status)) : "",
         due: nextView === "daily" ? (next.due === null ? "" : (next.due ?? due)) : "",
-        q: next.q === null ? "" : (next.q ?? q)
+        q: next.q === null ? "" : (next.q ?? draft.trim())
       })
     );
   };
@@ -118,6 +136,7 @@ export function FacilitiesView({
   };
 
   const clearFilters = () => {
+    setDraft("");
     push({ facility: null, status: null, due: null, q: null });
   };
 
@@ -126,12 +145,13 @@ export function FacilitiesView({
   };
 
   return (
-    <section>
-      <div className="pageHead">
+    <section className="facilitiesView">
+      <div className="facilitiesHeading">
         <h2>施設一覧</h2>
         <p>平常は期限。災害時は開設の判定</p>
+        <span aria-live="polite">表示：<strong>{rows.length}</strong> / {FACILITIES.length} 施設</span>
       </div>
-      <div className="toolbar">
+      <div className="facilitiesToolbar">
         <div className="seg" role="group" aria-label="表示の切替">
           <button type="button" aria-pressed={view === "daily"} onClick={() => go("daily")}>
             平常
@@ -140,90 +160,57 @@ export function FacilitiesView({
             災害時
           </button>
         </div>
-        <span style={{ color: "var(--muted)", fontSize: 13 }}>
-          {filtered ? `${rows.length}件` : "並びは固定。市の施設が先"}
-        </span>
-      </div>
-      <div className="filterBar">
         <form
-          className="searchRow"
+          className="facilitiesSearch"
           onSubmit={(event) => {
             event.preventDefault();
             applySearch();
           }}
         >
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="10" cy="10" r="6" />
+            <path d="m15 15 5 5" />
+          </svg>
           <input
-            type="search"
+            type="text"
             value={draft}
             placeholder="施設名で検索"
             aria-label="施設名で検索"
             onChange={(event) => setDraft(event.target.value)}
           />
-          <button type="submit" className="btn btnGhost">
-            検索
-          </button>
+          {draft ? (
+            <button type="button" aria-label="検索クリア" onClick={() => {
+              setDraft("");
+              push({ q: null, facility: null });
+            }}>×</button>
+          ) : null}
         </form>
         <div className="chips" role="group" aria-label={view === "daily" ? "期限で絞り込み" : "判定で絞り込み"}>
-          {view === "daily"
-            ? DUE_CHIPS.map((chip) => (
-                <button
-                  key={chip}
-                  type="button"
-                  className="chip"
-                  aria-pressed={due === chip}
-                  onClick={() => push({ due: due === chip ? null : chip, facility: null })}
-                >
-                  {dueLabel(chip as DueKind)}
-                </button>
-              ))
-            : STATUS_CHIPS.map((chip) => (
-                <button
-                  key={chip}
-                  type="button"
-                  className="chip"
-                  aria-pressed={status === chip}
-                  onClick={() => push({ status: status === chip ? null : chip, facility: null })}
-                >
-                  {judgmentLabel(chip)}
-                </button>
-              ))}
-          {filtered ? (
-            <Link className="linkish clearFilters" href={facilitiesHref({ view })} onClick={(event) => {
-              event.preventDefault();
-              clearFilters();
-            }}>
-              解除
-            </Link>
-          ) : null}
+          <button type="button" className="chip" aria-pressed={!(view === "daily" ? due : status)}
+            onClick={() => push({ status: null, due: null, facility: null })}>すべて</button>
+          {chips.map(({ label, count, active, select }) => (
+            <button key={label} type="button" className="chip" aria-pressed={active} onClick={select}>
+              {label} ({count})
+            </button>
+          ))}
         </div>
+        <span className="facilitiesOrder">並びは固定。市の施設が先</span>
       </div>
       <div className="tableWrap">
-        {rows.length === 0 ? (
-          <p className="emptyState">
-            該当する施設はありません。
-            <button type="button" className="linkish" onClick={clearFilters}>
-              解除
-            </button>
-          </p>
-        ) : (
-          <table className={view === "daily" ? "fac facDaily" : "fac facShelter"}>
+          <table className={view === "daily" ? "fac facilitiesDaily" : "fac facilitiesShelter"}>
             <thead>
               <tr>
                 <th>施設</th>
                 {view === "daily" ? (
                   <>
-                    <th>消防</th>
-                    <th>発電機</th>
-                    <th>受水槽</th>
-                    <th>外壁</th>
-                    <th>扉</th>
+                    {CHECKS.map(({ key, label }) => <th key={key}>{label}</th>)}
                     <th>期限</th>
                   </>
                 ) : (
                   <>
-                    <th>判定</th>
-                    <th>理由（平常時の記録）</th>
-                    <th>収容</th>
+                    <th>開設判定</th>
+                    <th>収容人数</th>
+                    <th>主な課題・開設条件</th>
                   </>
                 )}
               </tr>
@@ -233,33 +220,46 @@ export function FacilitiesView({
                 <tr
                   key={facility.id}
                   className={[
-                    facility.due === "overdue" ? "dueRow" : "",
+                    (view === "daily" ? facility.due === "overdue" : facility.judgment === "unusable") ? "priorityRow" : "",
                     open?.id === facility.id ? "current" : ""
                   ]
                     .filter(Boolean)
                     .join(" ") || undefined}
-                  onClick={() => {
+                  onClick={(event) => {
+                    if (event.target instanceof Element && event.target.closest("a")) return;
                     if (facility.id === "F01") router.push("/console/incident");
-                    else
-                      push({
-                        facility: facility.id
-                      });
+                    else push({ facility: facility.id });
                   }}
                 >
                   <td>
-                    <Mark facility={facility} view={view} />
-                    {facility.name}
-                    {facility.id === "F01" ? (
-                      <span className="incHint">進行中 {INCIDENT.id}</span>
-                    ) : null}
+                    <div className="facilitiesName">
+                      <Mark facility={facility} view={view} />
+                      <Link href={facility.id === "F01" ? "/console/incident" : facilitiesHref({
+                        view, facility: facility.id, status, due, q: draft.trim()
+                      })}>{facility.name}</Link>
+                      {facility.id === "F01" ? (
+                        <span className="incHint">{view === "daily" ? "進行中 " : ""}{INCIDENT.id}</span>
+                      ) : null}
+                    </div>
                   </td>
                   {view === "daily" ? (
                     <>
-                      <td className="fadeCell">{facility.cells.fire}</td>
-                      <td className="fadeCell">{facility.cells.gen}</td>
-                      <td className="fadeCell">{facility.cells.tank}</td>
-                      <td className="fadeCell">{facility.cells.wall}</td>
-                      <td className="fadeCell">{facility.cells.door}</td>
+                      {CHECKS.map(({ key }) => {
+                        const value = facility.cells[key];
+                        return (
+                          <td key={key}>
+                            {value === "記録" ? (
+                              <svg className="checkRecorded" role="img" aria-label="記録あり" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" strokeWidth="2.5">
+                                <title>記録あり</title>
+                                <path d="m5 13 4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
+                              </svg>
+                            ) : (
+                              <span className="checkResult" data-value={value}>{value}</span>
+                            )}
+                          </td>
+                        );
+                      })}
                       <td className="fadeCell">
                         <StatusPill kind={facility.due} />
                       </td>
@@ -269,17 +269,24 @@ export function FacilitiesView({
                       <td className="fadeCell">
                         <StatusPill kind={facility.judgment} />
                       </td>
-                      <td className="fadeCell">{facility.reason}</td>
                       <td className="fadeCell num">
-                        {facility.judgment === "unknown" || facility.capacity == null ? "—" : facility.capacity}
+                        {facility.judgment === "unknown" || facility.capacity == null ? "—" : (
+                          <>{facility.capacity.toLocaleString("ja-JP")}<small>名</small></>
+                        )}
                       </td>
+                      <td className="facilitiesReason" title={facility.reason}>{facility.reason}</td>
                     </>
                   )}
                 </tr>
               ))}
             </tbody>
           </table>
-        )}
+        {rows.length === 0 ? (
+          <div className="facilitiesEmpty">
+            <p>条件に一致する施設はありません</p>
+            <button type="button" onClick={clearFilters}>絞り込みをリセット</button>
+          </div>
+        ) : null}
       </div>
       {open ? (
         <>

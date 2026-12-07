@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Noto_Sans_JP } from "next/font/google";
 import "./globals.css";
+import "./facilities.css";
 
 const sans = Noto_Sans_JP({
   subsets: ["latin"],

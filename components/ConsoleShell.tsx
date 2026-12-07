@@ -34,6 +34,7 @@ function isCurrent(href: string, path: string) {
 
 export function ConsoleShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
+  const facilities = path === "/console/facilities";
   const { pendingCount } = useReview();
   const [more, setMore] = useState(false);
   const moreCurrent = path.startsWith("/console/assistant") || MORE.some((item) => isCurrent(item.href, path));
@@ -46,9 +47,17 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
     badge === "incident" ? 1 : badge === "review" ? pendingCount : 0;
 
   return (
-    <div className="shell appMin">
+    <div className={facilities ? "shell facilitiesShell" : "shell appMin"}>
       <header className="topbar">
         <div className="topLeft">
+          {facilities ? (
+            <button type="button" className="facilitiesMenu" aria-label={more ? "メニューを閉じる" : "メニューを開く"}
+              aria-expanded={more} aria-controls="facilities-nav" onClick={() => setMore(!more)}>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+          ) : null}
           <span className="brandMark" aria-hidden>
             嶺
           </span>
@@ -75,7 +84,8 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <div className="bodyRow">
-        <nav className="nav" aria-label="コンソール">
+        <nav className="nav" id={facilities ? "facilities-nav" : undefined}
+          data-open={facilities ? more : undefined} aria-label="コンソール">
           {NAV.map((item) => {
             const current = isCurrent(item.href, path);
             const count = countOf(item.badge);
@@ -87,10 +97,13 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
             );
           })}
           <div className="navFoot deskOnly">
-            <strong>翠嶺市</strong>
-            兼務1人の画面
+            <strong>{facilities ? "翠嶺市 防災危機管理課" : "翠嶺市"}</strong>
+            {facilities ? "担当：高木（総務）" : "兼務1人の画面"}
           </div>
         </nav>
+        {facilities && more ? (
+          <button type="button" className="facilitiesMenuBackdrop" aria-label="メニューを閉じる" onClick={() => setMore(false)} />
+        ) : null}
         <main className="main">{children}</main>
       </div>
       <nav className="phoneBar" aria-label="主な画面">
@@ -108,7 +121,7 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
           その他
         </button>
       </nav>
-      {more ? (
+      {more && !facilities ? (
         <>
           <button type="button" className="moreBackdrop" aria-label="閉じる" onClick={() => setMore(false)} />
           <section className="moreSheet" role="dialog" aria-label="その他">

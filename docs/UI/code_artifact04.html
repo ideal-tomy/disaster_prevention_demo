@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>インシデント詳細 | 防災施設コンソール - 翠嶺市</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans JP"', '"Hiragino Kaku Gothic ProN"', '"Yu Gothic"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      background-color: #F4F5F7;
+      color: #111827;
+      font-size: 13px;
+      line-height: 1.5;
+      line-break: strict;
+      -webkit-font-smoothing: antialiased;
+    }
+    .ja-phrase {
+      word-break: auto-phrase;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* カスタムスクロールバー */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F4F5F7;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+    /* 平常時記録の連動ハイライトアニメーション */
+    @keyframes flashRing {
+      0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.7); border-color: #2563EB; }
+      50% { box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.25); border-color: #2563EB; }
+      100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); border-color: #D1D5DB; }
+    }
+    .highlight-pulse {
+      animation: flashRing 1.2s ease-out 2;
+    }
+  </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden bg-[#F4F5F7] text-[#111827]">
+
+  <!-- ==================== 1. 共通グローバルヘッダー (高さ52px) ==================== -->
+  <header class="h-[52px] shrink-0 bg-white border-b border-[#D1D5DB] px-4 flex items-center justify-between z-20">
+    <!-- 左：ブランドロゴ・自治体名 -->
+    <div class="flex items-center gap-3">
+      <button id="mobileMenuBtn" class="lg:hidden p-1.5 rounded text-[#374151] hover:bg-gray-100" aria-label="メニューを開く">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+      </button>
+      <div class="w-8 h-8 rounded-lg bg-[#111827] text-white flex items-center justify-center font-bold text-sm shrink-0">
+        嶺
+      </div>
+      <div class="leading-tight">
+        <div class="font-bold text-[14px] text-[#111827] tracking-tight">防災施設コンソール</div>
+        <div class="text-[11px] text-[#6B7280]">翠嶺市・施設の点検と開設判定</div>
+      </div>
+    </div>
+
+    <!-- 右：基準日時・気象アラート・AIボタン -->
+    <div class="flex items-center gap-3">
+      <div class="hidden md:flex items-center gap-2 text-[12px] text-[#374151]">
+        <span class="text-[#6B7280]">デモの基準日時</span>
+        <span class="font-bold text-[14px] text-[#111827] tabular-nums">14:52</span>
+        <span class="text-[#6B7280] tabular-nums">2026/09/12</span>
+        <span class="text-[#374151] font-medium">台風第14号接近</span>
+        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-[#FEF3C7] text-[#92400E] border border-[#F59E0B]">
+          注意
+        </span>
+      </div>
+      <button type="button" onclick="showToast('AIアシスタントを開きます（デモ）')" class="h-8 px-3.5 rounded-md bg-[#111827] hover:bg-[#1F2937] text-white text-[12px] font-semibold transition-colors whitespace-nowrap">
+        AIに質問
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== 2. ボディ（サイドバー + メインエリア） ==================== -->
+  <div class="flex flex-1 overflow-hidden relative">
+
+    <!-- 左サイドバー (幅200px) -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 top-[52px] lg:top-0 w-[200px] shrink-0 bg-white border-r border-[#D1D5DB] flex flex-col justify-between z-10 transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+      <nav class="p-2.5 space-y-0.5">
+        <a href="#" onclick="event.preventDefault(); showToast('統合ダッシュボードへ移動（デモ）')" class="flex items-center justify-between px-3 py-2 rounded-md text-[13px] font-medium text-[#374151] hover:bg-[#F3F4F6] transition-colors">
+          <span>統合ダッシュボード</span>
+        </a>
+        <a href="#" onclick="event.preventDefault(); showToast('施設一覧へ移動（デモ）')" class="flex items-center justify-between px-3 py-2 rounded-md text-[13px] font-medium text-[#374151] hover:bg-[#F3F4F6] transition-colors">
+          <span>施設一覧</span>
+        </a>
+        <!-- インシデント（アクティブ状態） -->
+        <a href="#" onclick="event.preventDefault()" class="flex items-center justify-between pl-2.5 pr-3 py-2 rounded-r-md text-[13px] font-bold text-[#111827] bg-[#F3F4F6] border-l-[3px] border-l-[#111827]">
+          <span>インシデント</span>
+          <span id="sidebarIncidentBadge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold bg-[#FEF3C7] text-[#9A3412] border border-[#F59E0B] tabular-nums">1</span>
+        </a>
+        <a href="#" onclick="event.preventDefault(); showToast('画像確認画面へ移動（デモ）')" class="flex items-center justify-between px-3 py-2 rounded-md text-[13px] font-medium text-[#374151] hover:bg-[#F3F4F6] transition-colors">
+          <span>画像確認</span>
+          <span class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold bg-[#FEF3C7] text-[#9A3412] border border-[#FDBA74] tabular-nums">2</span>
+        </a>
+        <a href="#" onclick="event.preventDefault(); showToast('書類画面へ移動（デモ）')" class="flex items-center justify-between px-3 py-2 rounded-md text-[13px] font-medium text-[#374151] hover:bg-[#F3F4F6] transition-colors">
+          <span>書類</span>
+        </a>
+        <a href="#" onclick="event.preventDefault(); showToast('システム連携画面へ移動（デモ）')" class="flex items-center justify-between px-3 py-2 rounded-md text-[13px] font-medium text-[#374151] hover:bg-[#F3F4F6] transition-colors">
+          <span>システム連携</span>
+        </a>
+        <a href="#" onclick="event.preventDefault(); showToast('AIアシスタント画面へ移動（デモ）')" class="flex items-center justify-between px-3 py-2 rounded-md text-[13px] font-medium text-[#374151] hover:bg-[#F3F4F6] transition-colors">
+          <span>AIアシスタント</span>
+        </a>
+      </nav>
+
+      <!-- サイドバー下部フッター -->
+      <div class="p-3 border-t border-[#E5E7EB] text-[11px] text-[#6B7280]">
+        <div class="font-bold text-[#111827]">翠嶺市</div>
+        <div class="mt-0.5 text-[#374151]">兼務1人の画面</div>
+      </div>
+    </aside>
+
+    <!-- モバイル用オーバーレイ -->
+    <div id="sidebarOverlay" class="fixed inset-0 bg-black/30 z-0 hidden lg:hidden"></div>
+
+    <!-- ==================== 3. メインコンテンツエリア ==================== -->
+    <main class="flex-1 flex flex-col min-w-0 overflow-y-auto lg:overflow-hidden p-3 lg:px-4 lg:py-3 gap-3">
+
+      <!-- 1. コンパクトなインシデント・ヘッダーバー -->
+      <div class="bg-white border border-[#D1D5DB] rounded-md px-3.5 py-2 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+        <!-- 左側：ID・見出し・判定・確度 -->
+        <div class="flex flex-wrap items-center gap-2 min-w-0">
+          <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-[#111827] text-white tabular-nums whitespace-nowrap">
+            INC-20260912-007
+          </span>
+          <h1 class="text-[15px] font-bold text-[#111827] tracking-tight ja-phrase">
+            翠嶺市総合体育館：搬入口の車両・非常口備品・発電機期限切れ
+          </h1>
+          <span id="headerVerdictBadge" class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-[#FEF3C7] text-[#92400E] border border-[#F59E0B] whitespace-nowrap">
+            判定：条件付きで使える
+          </span>
+          <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-[#F3E8FF] text-[#6B21A8] border border-[#D8B4FE] tabular-nums whitespace-nowrap">
+            関連付け確度 81%
+          </span>
+        </div>
+
+        <!-- 右側：進捗表示＋アクションボタン -->
+        <div class="flex flex-wrap items-center gap-2 ml-auto">
+          <div class="text-[12px] text-[#374151] bg-[#F4F5F7] border border-[#D1D5DB] rounded px-2.5 py-1 tabular-nums whitespace-nowrap">
+            推奨アクション <strong id="headerProgressText" class="text-[#111827]">0/4</strong> 完了
+          </div>
+          <button type="button" onclick="showToast('「書類：避難所開設の記録（下書き）」を開きます（デモ）')" class="h-8 px-3 rounded border border-[#9CA3AF] bg-white hover:bg-[#F3F4F6] text-[12px] font-semibold text-[#111827] transition-colors whitespace-nowrap">
+            開設下書きを確認
+          </button>
+          <button id="confirmIncidentBtn" type="button" onclick="toggleIncidentConfirmed()" class="h-8 px-3 rounded border border-[#111827] bg-[#111827] hover:bg-[#1F2937] text-white text-[12px] font-bold transition-colors whitespace-nowrap">
+            確認済みにする
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. 高密度2ペイン構成（左：約58% / 右：約42%、gap-3） -->
+      <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3">
+
+        <!-- ==================== 左ペイン（7/12 = 約58%） ==================== -->
+        <div class="lg:col-span-7 flex flex-col gap-3 min-h-0 lg:overflow-y-auto pr-0.5">
+
+          <!-- A. 抽出静止画ビューアカード -->
+          <section class="bg-white border border-[#D1D5DB] rounded-md overflow-hidden flex flex-col shrink-0">
+            <!-- メインビューア上部バー -->
+            <div class="px-3 py-1.5 bg-[#F9FAFB] border-b border-[#D1D5DB] flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2 text-[12px] min-w-0">
+                <span id="viewerTime" class="font-bold text-[#111827] tabular-nums whitespace-nowrap">14:08（44分前）</span>
+                <span class="text-[#D1D5DB]">|</span>
+                <span id="viewerCamera" class="font-medium text-[#374151] tabular-nums whitespace-nowrap">CAM-総合-E01・抽出静止画</span>
+                <span id="viewerDetectBadge" class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-[#EFF6FF] text-[#1E40AF] border border-[#93C5FD] whitespace-nowrap">
+                  検知：車両 白バン
+                </span>
+              </div>
+              <button type="button" onclick="openZoomModal()" class="h-7 px-2.5 rounded border border-[#9CA3AF] bg-white hover:bg-[#F3F4F6] text-[11px] font-semibold text-[#111827] inline-flex items-center gap-1 transition-colors whitespace-nowrap">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"/>
+                </svg>
+                <span>拡大</span>
+              </button>
+            </div>
+
+            <!-- メイン画像エリア（16:9 監視カメラSVG） -->
+            <div id="mainImageArea" onclick="openZoomModal()" class="relative aspect-video max-h-[300px] w-full bg-[#0F172A] cursor-pointer overflow-hidden border-b border-[#D1D5DB]">
+              <!-- JSでSVGを描画 -->
+            </div>
+
+            <!-- 画像下部キャプションバー -->
+            <div class="px-3 py-2 bg-[#F9FAFB] border-b border-[#D1D5DB] flex flex-wrap items-baseline justify-between gap-2">
+              <div class="flex flex-wrap items-baseline gap-2 min-w-0">
+                <span id="viewerSummary" class="text-[13px] font-bold text-[#111827] ja-phrase">白バンが搬入口をふさいでいる</span>
+                <span id="viewerNote" class="text-[12px] text-[#6B7280] ja-phrase">運転者もナンバーも見ていない</span>
+              </div>
+              <span id="viewerIndexLabel" class="text-[11px] font-semibold text-[#6B7280] tabular-nums whitespace-nowrap">1 / 3</span>
+            </div>
+
+            <!-- 3枚のタイムライン・サムネイル切替カード（横3列グリッド） -->
+            <div id="thumbnailGrid" class="p-2.5 grid grid-cols-1 sm:grid-cols-3 gap-2 bg-white">
+              <!-- JSで描画 -->
+            </div>
+          </section>
+
+          <!-- B. 平常時の関連点検記録カード（常時表示） -->
+          <section id="normalRecordsCard" class="bg-white border border-[#D1D5DB] rounded-md overflow-hidden shrink-0 transition-colors">
+            <div class="px-3 py-1.5 bg-[#F9FAFB] border-b border-[#D1D5DB] flex items-center justify-between">
+              <h2 class="text-[12px] font-bold text-[#374151] border-l-[3px] border-l-[#DC2626] pl-2">
+                平常時の関連記録（2件）
+              </h2>
+              <span class="text-[11px] text-[#6B7280]">総合体育館の未解消リスク</span>
+            </div>
+            <div class="divide-y divide-[#E5E7EB]">
+              <!-- 記録1 -->
+              <div class="px-3 py-2 bg-[#FEF2F2]/80 border-l-[3px] border-l-[#DC2626] flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] min-w-0">
+                  <span class="font-bold text-[#374151] tabular-nums whitespace-nowrap">2026/03/18</span>
+                  <span class="text-[#6B7280] whitespace-nowrap">高木</span>
+                  <span class="text-[#111827] font-medium ja-phrase">非常用発電機の業者紙をファイル。次回点検 2026/08/28</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0 ml-auto">
+                  <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-bold bg-[#FEE2E2] text-[#991B1B] border border-[#FCA5A5] whitespace-nowrap">期限切れ</span>
+                  <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-white text-[#374151] border border-[#D1D5DB] tabular-nums whitespace-nowrap">K-G3</span>
+                </div>
+              </div>
+              <!-- 記録2 -->
+              <div class="px-3 py-2 bg-[#FEF2F2]/80 border-l-[3px] border-l-[#DC2626] flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] min-w-0">
+                  <span class="font-bold text-[#374151] tabular-nums whitespace-nowrap">2026/09/09</span>
+                  <span class="text-[#6B7280] whitespace-nowrap">高木</span>
+                  <span class="text-[#111827] font-medium ja-phrase">画像確認で「対応が必要」判定。非常口前の備品</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0 ml-auto">
+                  <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-bold bg-[#FEF3C7] text-[#92400E] border border-[#F59E0B] whitespace-nowrap">未完了</span>
+                  <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-white text-[#374151] border border-[#D1D5DB] tabular-nums whitespace-nowrap">K-F4</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- ==================== 右ペイン（5/12 = 約42%） ==================== -->
+        <div class="lg:col-span-5 flex flex-col gap-3 min-h-0 lg:overflow-y-auto pr-0.5">
+
+          <!-- A. 状況サマリー＆開設条件カード（左端オレンジ4pxボーダー） -->
+          <section class="bg-white border border-[#D1D5DB] border-l-4 border-l-[#D97706] rounded-md p-3 shrink-0">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <h2 class="text-[12px] font-bold text-[#92400E]">状況サマリー・開設条件</h2>
+              <span class="text-[11px] font-semibold text-[#6B7280]">結論</span>
+            </div>
+            <ul class="space-y-1.5 text-[12.5px] text-[#111827] leading-snug ja-phrase">
+              <li class="flex items-start gap-2">
+                <span class="text-[#D97706] font-bold mt-0.5 shrink-0">■</span>
+                <span><strong>判定「条件付きで使える」</strong>：白昼開設には<strong class="text-[#991B1B]">搬入口の車両</strong>と<strong class="text-[#991B1B]">非常口前の備品</strong>の撤去が必須。</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-[#DC2626] font-bold mt-0.5 shrink-0">■</span>
+                <span><strong>夜間電源は未確認</strong>：非常用発電機の点検期限切れ（<span class="tabular-nums font-semibold">2026/08/28</span>）のため、夜間運用は代替施設を検討。</span>
+              </li>
+            </ul>
+          </section>
+
+          <!-- B. 施設・異常の相関マップ（クリック連動SVGダイアグラム） -->
+          <section class="bg-white border border-[#D1D5DB] rounded-md overflow-hidden shrink-0">
+            <div class="px-3 py-1.5 bg-[#F9FAFB] border-b border-[#D1D5DB] flex items-center justify-between gap-2">
+              <h2 class="text-[12px] font-bold text-[#374151]">施設・異常の相関マップ</h2>
+              <span class="text-[11px] text-[#6B7280]">ノードをクリックで左画面に連動</span>
+            </div>
+            <div class="p-2 bg-white">
+              <svg id="correlationSvg" viewBox="0 0 460 156" class="w-full h-auto block select-none" xmlns="http://www.w3.org/2000/svg">
+                <!-- 接続線（実線＝要対応・異常、破線＝確認・参照） -->
+                <line x1="158" y1="36" x2="208" y2="66" stroke="#DC2626" stroke-width="2"/>
+                <line x1="302" y1="36" x2="252" y2="66" stroke="#DC2626" stroke-width="2"/>
+                <line x1="158" y1="120" x2="208" y2="90" stroke="#2563EB" stroke-width="1.8" stroke-dasharray="4 3"/>
+                <line x1="302" y1="120" x2="252" y2="90" stroke="#D97706" stroke-width="2"/>
+
+                <!-- 中央ノード：翠嶺市総合体育館 -->
+                <g>
+                  <rect x="166" y="54" width="128" height="48" rx="6" fill="#F3E8FF" stroke="#7E22CE" stroke-width="1.8"/>
+                  <text x="230" y="74" text-anchor="middle" fill="#111827" font-size="11.5" font-weight="700">翠嶺市総合体育館</text>
+                  <text x="230" y="91" text-anchor="middle" fill="#6B21A8" font-size="10" font-weight="700">統合・確度 81%</text>
+                </g>
+
+                <!-- 左上ノード：搬入口（画像1） -->
+                <g id="node-cam-0" onclick="selectImage(0)" class="cursor-pointer group">
+                  <rect x="8" y="10" width="150" height="44" rx="5" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
+                  <text x="18" y="29" fill="#111827" font-size="11" font-weight="700">搬入口（東側）</text>
+                  <text x="18" y="44" fill="#991B1B" font-size="10" font-weight="700">車両 白バン・要対応</text>
+                </g>
+
+                <!-- 右上ノード：非常口（画像3） -->
+                <g id="node-cam-2" onclick="selectImage(2)" class="cursor-pointer group">
+                  <rect x="302" y="10" width="150" height="44" rx="5" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
+                  <text x="312" y="29" fill="#111827" font-size="11" font-weight="700">非常口（西側）</text>
+                  <text x="312" y="44" fill="#991B1B" font-size="10" font-weight="700">備品あり・要対応</text>
+                </g>
+
+                <!-- 左下ノード：体育館入口（画像2） -->
+                <g id="node-cam-1" onclick="selectImage(1)" class="cursor-pointer group">
+                  <rect x="8" y="102" width="150" height="44" rx="5" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5"/>
+                  <text x="18" y="121" fill="#111827" font-size="11" font-weight="700">体育館入口（北側）</text>
+                  <text x="18" y="136" fill="#1E40AF" font-size="10" font-weight="700">人物 8名・確認</text>
+                </g>
+
+                <!-- 右下ノード：点検記録（平常時記録ハイライト） -->
+                <g id="node-record" onclick="focusNormalRecords()" class="cursor-pointer group">
+                  <rect x="302" y="102" width="150" height="44" rx="5" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+                  <text x="312" y="121" fill="#111827" font-size="11" font-weight="700">平常時・点検記録</text>
+                  <text x="312" y="136" fill="#92400E" font-size="10" font-weight="700">発電機 期限切れ (K-G3)</text>
+                </g>
+              </svg>
+            </div>
+          </section>
+
+          <!-- C. 推奨アクション（インタラクティブなチェックリスト） -->
+          <section class="bg-white border border-[#D1D5DB] rounded-md overflow-hidden flex flex-col flex-1 min-h-0">
+            <div class="px-3 py-2 bg-[#F9FAFB] border-b border-[#D1D5DB] shrink-0">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="text-[12px] font-bold text-[#374151]">推奨アクション</h2>
+                <span id="actionProgressBadge" class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-[#F3F4F6] text-[#374151] border border-[#D1D5DB] tabular-nums">
+                  0 / 4 完了
+                </span>
+              </div>
+              <!-- ミニ進捗バー -->
+              <div class="mt-1.5 w-full h-1.5 bg-[#E5E7EB] rounded-full overflow-hidden">
+                <div id="actionProgressBar" class="h-full bg-[#2563EB] transition-all duration-200" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <!-- チェックリスト本体 -->
+            <div id="actionList" class="divide-y divide-[#E5E7EB] overflow-y-auto flex-1">
+              <!-- JSで描画 -->
+            </div>
+          </section>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== 4. 拡大プレビューモーダル（前後切替付き） ==================== -->
+  <div id="zoomModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true">
+    <div class="bg-white border border-[#D1D5DB] rounded-lg w-full max-w-4xl overflow-hidden shadow-2xl flex flex-col">
+      <!-- モーダルヘッダー -->
+      <div class="px-4 py-2.5 bg-[#F9FAFB] border-b border-[#D1D5DB] flex items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 text-[13px] min-w-0">
+          <span id="modalTime" class="font-bold text-[#111827] tabular-nums"></span>
+          <span class="text-[#D1D5DB]">|</span>
+          <span id="modalCamera" class="font-medium text-[#374151] tabular-nums"></span>
+          <span id="modalBadge" class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-[#EFF6FF] text-[#1E40AF] border border-[#93C5FD]"></span>
+        </div>
+        <button type="button" onclick="closeZoomModal()" class="p-1 rounded text-[#374151] hover:bg-gray-200" aria-label="閉じる">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- 拡大画像エリア -->
+      <div id="modalImageArea" class="aspect-video w-full bg-[#0F172A] overflow-hidden border-b border-[#D1D5DB]"></div>
+
+      <!-- モーダルフッター（キャプション＋前後切替ボタン） -->
+      <div class="px-4 py-2.5 bg-white flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div id="modalSummary" class="text-[14px] font-bold text-[#111827]"></div>
+          <div id="modalNote" class="text-[12px] text-[#6B7280]"></div>
+        </div>
+        <div class="flex items-center gap-2 ml-auto shrink-0">
+          <button type="button" onclick="stepImage(-1)" class="h-8 px-3 rounded border border-[#9CA3AF] bg-white hover:bg-[#F3F4F6] text-[12px] font-semibold text-[#111827]">
+            ← 前の画像
+          </button>
+          <span id="modalCounter" class="text-[12px] font-bold text-[#374151] tabular-nums px-1">1 / 3</span>
+          <button type="button" onclick="stepImage(1)" class="h-8 px-3 rounded border border-[#9CA3AF] bg-white hover:bg-[#F3F4F6] text-[12px] font-semibold text-[#111827]">
+            次の画像 →
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 業務システム風トースト通知 -->
+  <div id="toast" class="fixed bottom-4 right-4 bg-[#111827] text-white px-4 py-2.5 rounded-md shadow-lg text-[12px] font-medium opacity-0 pointer-events-none transition-opacity duration-200 z-50 border border-[#374151]">
+  </div>
+
+  <script>
+    // ==================== 監視カメラSVGイラスト生成（外部画像不要） ====================
+    function buildCameraSvg(type, cameraId, timeLabel) {
+      if (type === 'van') {
+        // 1. 雨天の体育館搬入口：白バン
+        return `
+          <svg viewBox="0 0 640 360" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#475569"/>
+                <stop offset="100%" stop-color="#64748B"/>
+              </linearGradient>
+              <linearGradient id="ground1" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#334155"/>
+                <stop offset="100%" stop-color="#1E293B"/>
+              </linearGradient>
+            </defs>
+            <rect width="640" height="170" fill="url(#sky1)"/>
+            <rect y="170" width="640" height="190" fill="url(#ground1)"/>
+            <!-- 体育館外壁 -->
+            <polygon points="0,38 470,68 470,210 0,248" fill="#CBD5E1"/>
+            <polygon points="0,38 470,68 470,86 0,60" fill="#94A3B8"/>
+            <!-- 搬入口シャッター -->
+            <polygon points="150,108 338,118 338,214 150,228" fill="#475569" stroke="#334155" stroke-width="2"/>
+            <line x1="150" y1="130" x2="338" y2="138" stroke="#64748B" stroke-width="1.5"/>
+            <line x1="150" y1="152" x2="338" y2="158" stroke="#64748B" stroke-width="1.5"/>
+            <line x1="150" y1="174" x2="338" y2="178" stroke="#64748B" stroke-width="1.5"/>
+            <!-- 濡れた路面の反射 -->
+            <ellipse cx="305" cy="282" rx="160" ry="28" fill="#94A3B8" opacity="0.16"/>
+            <!-- 白バン -->
+            <g transform="translate(205, 134)">
+              <ellipse cx="115" cy="118" rx="110" ry="16" fill="#0F172A" opacity="0.65"/>
+              <path d="M16,52 L44,16 L196,12 C206,12 214,19 216,29 L224,74 L224,104 L12,104 L12,68 Z" fill="#F8FAFC" stroke="#94A3B8" stroke-width="2"/>
+              <path d="M26,50 L48,22 L92,20 L86,52 Z" fill="#1E293B"/>
+              <rect x="98" y="21" width="46" height="30" rx="2" fill="#334155"/>
+              <rect x="150" y="20" width="52" height="30" rx="2" fill="#334155"/>
+              <rect x="14" y="64" width="14" height="10" rx="2" fill="#FEF08A"/>
+              <rect x="12" y="84" width="212" height="8" fill="#CBD5E1"/>
+              <circle cx="56" cy="104" r="18" fill="#0F172A"/>
+              <circle cx="56" cy="104" r="9" fill="#94A3B8"/>
+              <circle cx="178" cy="104" r="18" fill="#0F172A"/>
+              <circle cx="178" cy="104" r="9" fill="#94A3B8"/>
+            </g>
+            <!-- 雨線 -->
+            <g stroke="#E2E8F0" stroke-width="1" opacity="0.32">
+              <line x1="80" y1="20" x2="65" y2="90"/>
+              <line x1="210" y1="30" x2="195" y2="100"/>
+              <line x1="420" y1="15" x2="405" y2="85"/>
+              <line x1="540" y1="50" x2="525" y2="120"/>
+            </g>
+            <!-- 青バウンディングボックス -->
+            <rect x="206" y="138" width="236" height="124" fill="#2563EB" fill-opacity="0.12" stroke="#3B82F6" stroke-width="2.5"/>
+            <rect x="206" y="116" width="102" height="22" fill="#2563EB"/>
+            <text x="213" y="131" fill="#FFFFFF" font-size="12" font-weight="700" font-family="sans-serif">車両 白バン</text>
+            <!-- 下部カメラバー -->
+            <rect x="0" y="334" width="640" height="26" fill="#000000" fill-opacity="0.7"/>
+            <text x="12" y="351" fill="#F8FAFC" font-size="11" font-family="monospace">${cameraId}  |  2026/09/12 ${timeLabel}  [REC]</text>
+            <circle cx="622" cy="347" r="4" fill="#EF4444"/>
+          </svg>
+        `;
+      }
+
+      if (type === 'people') {
+        // 2. 雨天の体育館入口：傘をさした人物8名
+        return `
+          <svg viewBox="0 0 640 360" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg">
+            <rect width="640" height="180" fill="#64748B"/>
+            <rect y="180" width="640" height="180" fill="#334155"/>
+            <!-- 体育館建物とアーチ屋根 -->
+            <path d="M140,95 Q320,35 500,95 L500,205 L140,205 Z" fill="#CBD5E1" stroke="#64748B" stroke-width="2"/>
+            <!-- 正面エントランス庇 -->
+            <rect x="115" y="140" width="210" height="20" fill="#94A3B8" stroke="#475569" stroke-width="2"/>
+            <rect x="125" y="160" width="12" height="60" fill="#E2E8F0"/>
+            <rect x="210" y="160" width="12" height="60" fill="#E2E8F0"/>
+            <rect x="305" y="160" width="12" height="60" fill="#E2E8F0"/>
+            <!-- 入口の暗い奥行き -->
+            <rect x="137" y="160" width="168" height="60" fill="#1E293B"/>
+            <!-- 濡れた広場反射 -->
+            <ellipse cx="320" cy="285" rx="220" ry="30" fill="#94A3B8" opacity="0.16"/>
+
+            <!-- 人物8名（軒下〜入口前に待機・傘あり） -->
+            <g fill="#0F172A">
+              <circle cx="152" cy="186" r="5"/><rect x="148" y="192" width="8" height="24" rx="2"/>
+              <circle cx="170" cy="184" r="5"/><rect x="166" y="190" width="8" height="26" rx="2"/>
+              <circle cx="188" cy="188" r="5"/><rect x="184" y="194" width="8" height="22" rx="2"/>
+              <circle cx="204" cy="185" r="5"/><rect x="200" y="191" width="8" height="25" rx="2"/>
+              <circle cx="234" cy="186" r="5"/><rect x="230" y="192" width="8" height="24" rx="2"/>
+              <circle cx="252" cy="184" r="5"/><rect x="248" y="190" width="8" height="26" rx="2"/>
+              <circle cx="272" cy="187" r="5"/><rect x="268" y="193" width="8" height="23" rx="2"/>
+              <circle cx="290" cy="185" r="5"/><rect x="286" y="191" width="8" height="25" rx="2"/>
+            </g>
+            <!-- 傘のシルエット -->
+            <path d="M138,180 Q152,168 166,180 Z" fill="#1E3A8A"/>
+            <path d="M220,180 Q234,168 248,180 Z" fill="#475569"/>
+            <path d="M276,179 Q290,167 304,179 Z" fill="#0F172A"/>
+
+            <!-- 青バウンディングボックス -->
+            <rect x="132" y="164" width="178" height="62" fill="#2563EB" fill-opacity="0.14" stroke="#3B82F6" stroke-width="2.5"/>
+            <rect x="132" y="142" width="82" height="22" fill="#2563EB"/>
+            <text x="140" y="157" fill="#FFFFFF" font-size="12" font-weight="700" font-family="sans-serif">人物 8名</text>
+
+            <!-- 下部カメラバー -->
+            <rect x="0" y="334" width="640" height="26" fill="#000000" fill-opacity="0.7"/>
+            <text x="12" y="351" fill="#F8FAFC" font-size="11" font-family="monospace">${cameraId}  |  2026/09/12 ${timeLabel}  [REC]</text>
+            <circle cx="622" cy="347" r="4" fill="#EF4444"/>
+          </svg>
+        `;
+      }
+
+      // 3. 非常口前の備品（長机＋青コンテナ）
+      return `
+        <svg viewBox="0 0 640 360" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg">
+          <rect width="640" height="360" fill="#94A3B8"/>
+          <rect x="0" y="0" width="640" height="54" fill="#475569"/>
+          <rect x="0" y="254" width="640" height="106" fill="#475569"/>
+          <!-- 非常口スチールドア -->
+          <rect x="166" y="84" width="192" height="170" fill="#CBD5E1" stroke="#475569" stroke-width="3"/>
+          <line x1="262" y1="84" x2="262" y2="254" stroke="#475569" stroke-width="2"/>
+          <!-- 非常口誘導灯（緑） -->
+          <rect x="226" y="54" width="72" height="24" rx="2" fill="#15803D" stroke="#DCFCE7" stroke-width="1.5"/>
+          <text x="242" y="70" fill="#FFFFFF" font-size="11" font-weight="700" font-family="sans-serif">非常口</text>
+          <!-- 折りたたみ長机 -->
+          <g transform="translate(150, 162)">
+            <rect x="0" y="18" width="118" height="80" rx="2" fill="#78716C" stroke="#44403C" stroke-width="2"/>
+            <rect x="10" y="12" width="118" height="80" rx="2" fill="#A8A29E" stroke="#44403C" stroke-width="2"/>
+            <rect x="20" y="6" width="118" height="80" rx="2" fill="#D6D3D1" stroke="#44403C" stroke-width="2"/>
+          </g>
+          <!-- 青コンテナボックス -->
+          <g transform="translate(302, 184)">
+            <rect x="0" y="42" width="82" height="42" rx="2" fill="#2563EB" stroke="#1E3A8A" stroke-width="2"/>
+            <rect x="4" y="0" width="78" height="42" rx="2" fill="#3B82F6" stroke="#1E3A8A" stroke-width="2"/>
+          </g>
+          <!-- 青バウンディングボックス -->
+          <rect x="142" y="156" width="256" height="122" fill="#2563EB" fill-opacity="0.14" stroke="#3B82F6" stroke-width="2.5"/>
+          <rect x="142" y="134" width="66" height="22" fill="#2563EB"/>
+          <text x="155" y="149" fill="#FFFFFF" font-size="12" font-weight="700" font-family="sans-serif">備品</text>
+          <!-- 下部カメラバー -->
+          <rect x="0" y="334" width="640" height="26" fill="#000000" fill-opacity="0.7"/>
+          <text x="12" y="351" fill="#F8FAFC" font-size="11" font-family="monospace">${cameraId}  |  2026/09/12 ${timeLabel}  [REC]</text>
+          <circle cx="622" cy="347" r="4" fill="#EF4444"/>
+        </svg>
+      `;
+    }
+
+    // ==================== データ定義 ====================
+    const cameraImages = [
+      {
+        id: 0,
+        time: '14:08',
+        elapsed: '44分前',
+        place: '搬入口',
+        cameraId: 'CAM-総合-E01',
+        detectLabel: '車両 白バン',
+        summary: '白バンが搬入口をふさいでいる',
+        note: '運転者もナンバーも見ていない',
+        svgType: 'van'
+      },
+      {
+        id: 1,
+        time: '14:21',
+        elapsed: '31分前',
+        place: '体育館入口',
+        cameraId: 'CAM-総合-N02',
+        detectLabel: '人物 8名',
+        summary: '入口に8人いる',
+        note: '個人は分からない。開設前に人が来ている',
+        svgType: 'people'
+      },
+      {
+        id: 2,
+        time: '14:36',
+        elapsed: '16分前',
+        place: '非常口',
+        cameraId: 'CAM-総合-W03',
+        detectLabel: '備品',
+        summary: '非常口の前に備品がある',
+        note: '2026/09/09 の「対応が必要」と同じ場所',
+        svgType: 'exit'
+      }
+    ];
+
+    const recommendedActions = [
+      {
+        id: 1,
+        text: '受付予定と、体育館入口に来ている人の数を照合する（予約台帳は未接続）',
+        done: false
+      },
+      {
+        id: 2,
+        text: '東側搬入口の車両をどかせるか、体育施設係に確認する',
+        done: false
+      },
+      {
+        id: 3,
+        text: '非常口前の備品をどかす（2026/09/09の「対応が必要」が未了）',
+        done: false
+      },
+      {
+        id: 4,
+        text: '発電機の業者紙を見て、今夜の電源を別施設にするか決める（第一代替：北中学校体育館・点検2026/09/08・収容480）',
+        done: false
+      }
+    ];
+
+    // ==================== 状態管理 ====================
+    let selectedImgIdx = 0;
+    let isIncidentConfirmed = false;
+
+    // ==================== メインビューア＆サムネイル描画 ====================
+    function renderViewer() {
+      const img = cameraImages[selectedImgIdx];
+      document.getElementById('viewerTime').textContent = `${img.time}（${img.elapsed}）`;
+      document.getElementById('viewerCamera').textContent = `${img.cameraId}・抽出静止画`;
+      document.getElementById('viewerDetectBadge').textContent = `検知：${img.detectLabel}`;
+      document.getElementById('mainImageArea').innerHTML = buildCameraSvg(img.svgType, img.cameraId, img.time);
+      document.getElementById('viewerSummary').textContent = img.summary;
+      document.getElementById('viewerNote').textContent = img.note;
+      document.getElementById('viewerIndexLabel').textContent = `${selectedImgIdx + 1} / ${cameraImages.length}`;
+
+      // サムネイル切替カード描画
+      const grid = document.getElementById('thumbnailGrid');
+      grid.innerHTML = cameraImages.map((item, idx) => {
+        const isSelected = idx === selectedImgIdx;
+        const cardStyle = isSelected
+          ? 'border-[#2563EB] bg-[#EFF6FF] ring-1 ring-[#2563EB]'
+          : 'border-[#D1D5DB] bg-white hover:bg-[#F9FAFB] hover:border-[#9CA3AF]';
+
+        return `
+          <button
+            type="button"
+            onclick="selectImage(${idx})"
+            class="text-left rounded border p-2 transition-colors flex flex-col gap-1 ${cardStyle}"
+          >
+            <div class="flex items-center justify-between gap-1 text-[11px] tabular-nums">
+              <span class="font-bold text-[#111827]">${item.time} <span class="font-normal text-[#6B7280]">(${item.elapsed})</span></span>
+              <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-[#F3F4F6] text-[#374151] border border-[#D1D5DB]">${item.place}</span>
+            </div>
+            <div class="text-[12px] font-bold text-[#111827] leading-snug truncate" title="${item.summary}">
+              ${item.summary}
+            </div>
+            <div class="text-[11px] text-[#6B7280] truncate tabular-nums" title="${item.note} / ${item.cameraId}">
+              ${item.cameraId}
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      // モーダルが開いていれば同期
+      const modal = document.getElementById('zoomModal');
+      if (!modal.classList.contains('hidden')) {
+        syncZoomModal();
+      }
+    }
+
+    function selectImage(idx) {
+      selectedImgIdx = idx;
+      renderViewer();
+    }
+
+    // 相関マップ「点検記録」クリック時：平常時記録カードをハイライト
+    function focusNormalRecords() {
+      const card = document.getElementById('normalRecordsCard');
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      card.classList.remove('highlight-pulse');
+      void card.offsetWidth; // reflow
+      card.classList.add('highlight-pulse');
+      showToast('平常時の関連記録（発電機期限切れ K-G3・非常口備品 K-F4）を強調表示しました');
+    }
+
+    // ==================== 推奨アクション描画＆連動 ====================
+    function renderActions() {
+      const list = document.getElementById('actionList');
+      list.innerHTML = recommendedActions.map((act, idx) => {
+        const textStyle = act.done ? 'line-through text-[#6B7280]' : 'text-[#111827] font-medium';
+        const rowBg = act.done ? 'bg-[#F9FAFB]' : 'bg-white hover:bg-[#F0F7FF]';
+        return `
+          <label class="px-3 py-2.5 flex items-start gap-2.5 cursor-pointer transition-colors ${rowBg}">
+            <input
+              type="checkbox"
+              ${act.done ? 'checked' : ''}
+              onchange="toggleAction(${act.id})"
+              class="mt-0.5 w-4 h-4 rounded border-[#9CA3AF] text-[#2563EB] focus:ring-[#2563EB] shrink-0 cursor-pointer"
+            />
+            <span class="text-[12.5px] leading-snug ja-phrase ${textStyle}">
+              <span class="font-bold text-[#374151] tabular-nums mr-1">${idx + 1}.</span>${act.text}
+            </span>
+          </label>
+        `;
+      }).join('');
+
+      updateProgressUi();
+    }
+
+    function toggleAction(id) {
+      const act = recommendedActions.find(a => a.id === id);
+      if (!act) return;
+      act.done = !act.done;
+      renderActions();
+
+      const doneCount = recommendedActions.filter(a => a.done).length;
+      if (doneCount === recommendedActions.length) {
+        isIncidentConfirmed = true;
+        updateConfirmUi();
+        showToast('推奨アクション4件がすべて完了しました。インシデントを「確認済み」に更新しました。');
+      }
+    }
+
+    function updateProgressUi() {
+      const total = recommendedActions.length;
+      const done = recommendedActions.filter(a => a.done).length;
+      const pct = Math.round((done / total) * 100);
+
+      document.getElementById('headerProgressText').textContent = `${done}/${total}`;
+      document.getElementById('actionProgressBadge').textContent = `${done} / ${total} 完了`;
+      const bar = document.getElementById('actionProgressBar');
+      bar.style.width = `${pct}%`;
+      bar.className = done === total
+        ? 'h-full bg-[#16A34A] transition-all duration-200'
+        : 'h-full bg-[#2563EB] transition-all duration-200';
+    }
+
+    // ==================== 確認済みステータス切替 ====================
+    function toggleIncidentConfirmed() {
+      isIncidentConfirmed = !isIncidentConfirmed;
+      updateConfirmUi();
+      if (isIncidentConfirmed) {
+        showToast('INC-20260912-007 を「確認済み」に更新しました');
+      } else {
+        showToast('INC-20260912-007 を「未確認（要対応）」に戻しました');
+      }
+    }
+
+    function updateConfirmUi() {
+      const btn = document.getElementById('confirmIncidentBtn');
+      const badge = document.getElementById('headerVerdictBadge');
+      const sidebarBadge = document.getElementById('sidebarIncidentBadge');
+
+      if (isIncidentConfirmed) {
+        btn.textContent = '確認済み（解除）';
+        btn.className = 'h-8 px-3 rounded border border-[#16A34A] bg-[#DCFCE7] hover:bg-[#BBF7D0] text-[#166534] text-[12px] font-bold transition-colors whitespace-nowrap';
+        badge.textContent = '確認済：条件付きで使える';
+        badge.className = 'inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-[#DCFCE7] text-[#166534] border border-[#86EFAC] whitespace-nowrap';
+        sidebarBadge.classList.add('hidden');
+      } else {
+        btn.textContent = '確認済みにする';
+        btn.className = 'h-8 px-3 rounded border border-[#111827] bg-[#111827] hover:bg-[#1F2937] text-white text-[12px] font-bold transition-colors whitespace-nowrap';
+        badge.textContent = '判定：条件付きで使える';
+        badge.className = 'inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-[#FEF3C7] text-[#92400E] border border-[#F59E0B] whitespace-nowrap';
+        sidebarBadge.classList.remove('hidden');
+      }
+    }
+
+    // ==================== 拡大プレビューモーダル ====================
+    function openZoomModal() {
+      syncZoomModal();
+      const modal = document.getElementById('zoomModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function syncZoomModal() {
+      const img = cameraImages[selectedImgIdx];
+      document.getElementById('modalTime').textContent = `${img.time}（${img.elapsed}）`;
+      document.getElementById('modalCamera').textContent = `${img.cameraId}・抽出静止画`;
+      document.getElementById('modalBadge').textContent = `検知：${img.detectLabel}`;
+      document.getElementById('modalImageArea').innerHTML = buildCameraSvg(img.svgType, img.cameraId, img.time);
+      document.getElementById('modalSummary').textContent = img.summary;
+      document.getElementById('modalNote').textContent = img.note;
+      document.getElementById('modalCounter').textContent = `${selectedImgIdx + 1} / ${cameraImages.length}`;
+    }
+
+    function stepImage(delta) {
+      selectedImgIdx = (selectedImgIdx + delta + cameraImages.length) % cameraImages.length;
+      renderViewer();
+    }
+
+    function closeZoomModal() {
+      const modal = document.getElementById('zoomModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('zoomModal').addEventListener('click', (e) => {
+      if (e.target.id === 'zoomModal') closeZoomModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      const modal = document.getElementById('zoomModal');
+      if (modal.classList.contains('hidden')) return;
+      if (e.key === 'Escape') closeZoomModal();
+      if (e.key === 'ArrowLeft') stepImage(-1);
+      if (e.key === 'ArrowRight') stepImage(1);
+    });
+
+    // ==================== モバイルサイドバー＆トースト ====================
+    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+    const sidebar = document.getElementById('sidebar');
+    const sidebarOverlay = document.getElementById('sidebarOverlay');
+    function toggleSidebar() {
+      sidebar.classList.toggle('-translate-x-full');
+      sidebarOverlay.classList.toggle('hidden');
+    }
+    mobileMenuBtn.addEventListener('click', toggleSidebar);
+    sidebarOverlay.addEventListener('click', toggleSidebar);
+
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0');
+      }, 2600);
+    }
+
+    // 初期描画
+    renderViewer();
+    renderActions();
+  </script>
+</body>
+</html>
