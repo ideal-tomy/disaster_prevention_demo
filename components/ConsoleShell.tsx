@@ -55,11 +55,13 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
               <path d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
-          <span className="brandMark" aria-hidden="true" />
-          <div>
-            <h1>防災施設コンソール</h1>
-            <p className="deskOnly">翠嶺市・施設の点検と開設判定</p>
-          </div>
+          <Link href="/" className="consoleBrand">
+            <span className="brandMark" aria-hidden="true" />
+            <div>
+              <h1>防災施設コンソール</h1>
+              <p className="deskOnly">翠嶺市・施設の点検と開設判定</p>
+            </div>
+          </Link>
         </div>
         <div className="topRight">
           <span className="dateLine deskOnly">デモの基準日時</span>

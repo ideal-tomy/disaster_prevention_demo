@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>防災施設コンソール | 翠嶺市 モデルデモ環境</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Shippori Mincho & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Shippori+Mincho:wght@500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Shippori Mincho"', '"Yu Mincho"', 'serif'],
+            sans: ['"Noto Sans JP"', '"Hiragino Kaku Gothic ProN"', '"Yu Gothic"', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              900: '#0F172A',
+              800: '#1E293B',
+            },
+            brass: {
+              600: '#9A732C',
+              500: '#B89348',
+              100: '#F5EFE2',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      background-color: #F8F9FA;
+      color: #0F172A;
+      line-break: strict;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-mincho {
+      font-family: "Shippori Mincho", "Yu Mincho", serif;
+      font-feature-settings: "palt";
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .ja-phrase {
+      word-break: auto-phrase;
+    }
+    /* 控えめなフェード切替 */
+    @keyframes subtleFade {
+      from { opacity: 0.4; transform: translateY(2px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .mode-transition {
+      animation: subtleFade 0.25s ease-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#F8F9FA] text-[#0F172A]">
+
+  <!-- ==================== 1. トップヘッダー (高さ56px・1px下線) ==================== -->
+  <header class="h-[56px] shrink-0 bg-white border-b border-[#E2E8F0] sticky top-0 z-30">
+    <div class="max-w-[1200px] mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-3">
+      <!-- 左：ロゴマーク＋タイトル＋自治体モデル表記 -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-8 h-8 rounded bg-[#0F172A] text-white flex items-center justify-center font-mincho font-bold text-[15px] tracking-wider shrink-0 border border-[#1E293B]">
+          嶺
+        </div>
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="font-bold text-[14.5px] text-[#0F172A] tracking-tight whitespace-nowrap">防災施設コンソール</span>
+          <span class="hidden sm:inline-block w-px h-4 bg-[#CBD5E1]" aria-hidden="true"></span>
+          <span class="hidden sm:inline-block text-[12px] font-medium text-[#475569] whitespace-nowrap">翠嶺市 モデルデモ環境</span>
+        </div>
+      </div>
+
+      <!-- 右：基準日時＋現在のデモモードバッジ -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <span class="hidden md:inline-block text-[12px] text-[#475569] tabular-nums">
+          基準日時 <strong class="text-[#0F172A] font-semibold ml-1">2026/09/12 14:52</strong>
+        </span>
+        <span id="headerModeBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-bold border whitespace-nowrap transition-colors">
+          <!-- JSで描画 -->
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 2. メインコンテンツ ==================== -->
+  <main class="flex-1">
+
+    <!-- ヒーローセクション（PC 2カラム / スマホ 縦積み） -->
+    <section class="max-w-[1200px] mx-auto px-4 sm:px-6 pt-8 pb-10 lg:pt-12 lg:pb-14">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+
+        <!-- 左カラム：コピー・CTA・スペックバー -->
+        <div class="lg:col-span-6 flex flex-col justify-center">
+          <!-- 真鍮アクセント付き小見出し -->
+          <div class="flex items-center gap-2.5 mb-4">
+            <span class="w-6 h-[2px] bg-[#9A732C] shrink-0"></span>
+            <span class="text-[11px] font-bold tracking-[0.14em] text-[#9A732C] uppercase">
+              Municipal Disaster Facility Console
+            </span>
+          </div>
+          <div class="text-[12px] font-semibold text-[#475569] mb-2 tracking-wide">
+            自治体防災施設管理システム
+          </div>
+
+          <!-- メインコピー（明朝体・文節改行制御） -->
+          <h1 class="font-mincho text-[28px] sm:text-[34px] lg:text-[38px] font-bold text-[#0F172A] leading-[1.38] tracking-[0.02em]">
+            <span class="block">災害の日に必要な情報は、</span>
+            <span class="block mt-0.5">普段の点検記録の中にある。</span>
+          </h1>
+
+          <!-- リード文 -->
+          <p class="mt-5 text-[14px] sm:text-[14.5px] text-[#334155] leading-[1.85] ja-phrase max-w-[520px]">
+            総合体育館、公民館、福祉センター。平時の点検記録と現場の監視画像をひとつの基盤に統合し、発災時の「避難所として使えるか」を根拠とともに即座に判断します。
+          </p>
+
+          <!-- CTAボタン群 -->
+          <div class="mt-7 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <button
+              type="button"
+              onclick="openConsoleModal()"
+              class="h-12 px-7 rounded bg-[#0F172A] hover:bg-[#1E293B] text-white text-[14px] font-bold tracking-wide inline-flex items-center justify-center gap-2 transition-colors border border-[#0F172A] cursor-pointer"
+            >
+              <span>コンソールを開く</span>
+              <span aria-hidden="true" class="text-[#B89348]">→</span>
+            </button>
+
+            <button
+              id="modeToggleBtn"
+              type="button"
+              onclick="toggleDemoMode()"
+              class="h-12 px-5 rounded bg-white hover:bg-[#F1F5F9] text-[#0F172A] text-[13.5px] font-semibold inline-flex items-center justify-center gap-2 transition-colors border border-[#CBD5E1] cursor-pointer"
+            >
+              <svg class="w-4 h-4 text-[#9A732C] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
+              </svg>
+              <span>平常と災害を切り替えて確認</span>
+            </button>
+          </div>
+
+          <!-- デモ前提スペックバー（1px上罫線・等幅数字） -->
+          <div class="mt-9 pt-5 border-t border-[#E2E8F0] grid grid-cols-3 gap-4">
+            <div>
+              <div class="text-[11px] font-semibold text-[#475569]">対象自治体</div>
+              <div class="mt-1 text-[15px] sm:text-[16px] font-bold text-[#0F172A]">翠嶺市</div>
+              <div class="text-[11px] text-[#475569]">モデルデータ</div>
+            </div>
+            <div class="border-l border-[#E2E8F0] pl-4">
+              <div class="text-[11px] font-semibold text-[#475569]">管理施設数</div>
+              <div class="mt-1 text-[15px] sm:text-[16px] font-bold text-[#0F172A] tabular-nums">22 <span class="text-[12px] font-semibold">施設</span></div>
+              <div class="text-[11px] text-[#475569] tabular-nums">指定避難所 21</div>
+            </div>
+            <div class="border-l border-[#E2E8F0] pl-4">
+              <div class="text-[11px] font-semibold text-[#475569]">確認所要時間</div>
+              <div class="mt-1 text-[15px] sm:text-[16px] font-bold text-[#0F172A] tabular-nums">約 2 <span class="text-[12px] font-semibold">分</span></div>
+              <div class="text-[11px] text-[#475569]">登録不要・即時</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右カラム：翠嶺市総合体育館ビジュアルフレーム＋ライブHUD -->
+        <div class="lg:col-span-6">
+          <div class="bg-[#0F172A] rounded-md border border-[#CBD5E1] overflow-hidden relative">
+            <!-- 雨上がりの夕暮れ：翠嶺市総合体育館 写実調SVG（実写真差し替え前提のコンテナ） -->
+            <div class="aspect-[4/3] sm:aspect-[16/11] w-full relative overflow-hidden">
+              <svg viewBox="0 0 800 550" class="w-full h-full object-cover block" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="翠嶺市総合体育館 外観">
+                <defs>
+                  <!-- 夕暮れの曇り空 -->
+                  <linearGradient id="duskSky" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#1E293B"/>
+                    <stop offset="55%" stop-color="#334155"/>
+                    <stop offset="85%" stop-color="#475569"/>
+                    <stop offset="100%" stop-color="#64748B"/>
+                  </linearGradient>
+                  <!-- 夕焼けのわずかな残照 -->
+                  <radialGradient id="sunsetGlow" cx="78%" cy="42%" r="45%">
+                    <stop offset="0%" stop-color="#B89348" stop-opacity="0.28"/>
+                    <stop offset="100%" stop-color="#1E293B" stop-opacity="0"/>
+                  </radialGradient>
+                  <!-- 雨に濡れた路面 -->
+                  <linearGradient id="wetGround" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#1E293B"/>
+                    <stop offset="100%" stop-color="#0F172A"/>
+                  </linearGradient>
+                  <!-- 体育館室内灯の暖色光 -->
+                  <linearGradient id="warmWindow" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#FEF3C7" stop-opacity="0.9"/>
+                    <stop offset="100%" stop-color="#D97706" stop-opacity="0.65"/>
+                  </linearGradient>
+                  <!-- 路面反射（暖色） -->
+                  <linearGradient id="wetReflect" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.28"/>
+                    <stop offset="100%" stop-color="#0F172A" stop-opacity="0"/>
+                  </linearGradient>
+                </defs>
+
+                <!-- 空と残照 -->
+                <rect width="800" height="330" fill="url(#duskSky)"/>
+                <rect width="800" height="330" fill="url(#sunsetGlow)"/>
+
+                <!-- 遠景の山並み（翠嶺市の稜線） -->
+                <path d="M0,255 Q120,175 260,210 Q420,145 590,195 Q700,165 800,205 L800,330 L0,330 Z" fill="#1E293B" opacity="0.82"/>
+                <path d="M0,275 Q180,225 360,250 Q550,210 800,255 L800,330 L0,330 Z" fill="#0F172A" opacity="0.65"/>
+
+                <!-- 濡れた広場・アスファルト -->
+                <rect y="330" width="800" height="220" fill="url(#wetGround)"/>
+
+                <!-- 翠嶺市総合体育館 本体（アーチ屋根の重厚な建築） -->
+                <!-- アーチ屋根 -->
+                <path d="M195,182 Q445,108 695,212 L695,232 Q445,132 195,202 Z" fill="#334155" stroke="#1E293B" stroke-width="1.5"/>
+                <!-- 屋根の金属リブ線 -->
+                <g stroke="#475569" stroke-width="1" opacity="0.6">
+                  <line x1="260" y1="168" x2="260" y2="188"/>
+                  <line x1="340" y1="154" x2="340" y2="174"/>
+                  <line x1="420" y1="148" x2="420" y2="168"/>
+                  <line x1="500" y1="156" x2="500" y2="176"/>
+                  <line x1="580" y1="176" x2="580" y2="196"/>
+                  <line x1="650" y1="198" x2="650" y2="218"/>
+                </g>
+
+                <!-- 建物外壁（コンクリート打放し風） -->
+                <polygon points="195,200 695,230 695,342 195,342" fill="#CBD5E1"/>
+                <polygon points="195,200 410,213 410,342 195,342" fill="#E2E8F0"/>
+                <!-- 外壁目地 -->
+                <g stroke="#94A3B8" stroke-width="1">
+                  <line x1="410" y1="213" x2="410" y2="342"/>
+                  <line x1="505" y1="219" x2="505" y2="342"/>
+                  <line x1="600" y1="224" x2="600" y2="342"/>
+                  <line x1="195" y1="278" x2="695" y2="294"/>
+                </g>
+
+                <!-- 上部ハイサイド窓（室内灯が灯る） -->
+                <polygon points="424,225 494,230 494,264 424,260" fill="url(#warmWindow)" stroke="#475569" stroke-width="1.5"/>
+                <polygon points="516,231 586,236 586,269 516,265" fill="url(#warmWindow)" stroke="#475569" stroke-width="1.5"/>
+                <polygon points="608,237 678,242 678,274 608,270" fill="url(#warmWindow)" stroke="#475569" stroke-width="1.5"/>
+
+                <!-- 正面エントランス庇とガラス張り玄関 -->
+                <rect x="92" y="246" width="265" height="18" fill="#64748B" stroke="#334155" stroke-width="1.5"/>
+                <!-- ガラス玄関内部（暖かい照明） -->
+                <rect x="112" y="264" width="225" height="78" fill="#1E293B"/>
+                <rect x="122" y="274" width="205" height="68" fill="url(#warmWindow)" opacity="0.82"/>
+                <!-- エントランスの柱 -->
+                <rect x="108" y="264" width="14" height="78" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1"/>
+                <rect x="216" y="264" width="14" height="78" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1"/>
+                <rect x="326" y="264" width="14" height="78" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1"/>
+                <!-- 庇下のダウンライト -->
+                <circle cx="165" cy="264" r="3" fill="#FEF3C7"/>
+                <circle cx="275" cy="264" r="3" fill="#FEF3C7"/>
+
+                <!-- 濡れた路面への光の反射 -->
+                <polygon points="122,342 327,342 360,465 80,465" fill="url(#wetReflect)"/>
+                <polygon points="424,342 678,342 710,430 410,430" fill="url(#wetReflect)" opacity="0.55"/>
+                <!-- 路面タイル目地 -->
+                <g stroke="#334155" stroke-width="1" opacity="0.55">
+                  <line x1="0" y1="368" x2="800" y2="368"/>
+                  <line x1="0" y1="406" x2="800" y2="406"/>
+                  <line x1="0" y1="452" x2="800" y2="452"/>
+                </g>
+
+                <!-- 左手前の植栽シルエット -->
+                <ellipse cx="48" cy="348" rx="68" ry="42" fill="#0F172A"/>
+                <ellipse cx="95" cy="365" rx="45" ry="28" fill="#1E293B"/>
+
+                <!-- 下部グラデーション（HUDの視認性確保） -->
+                <linearGradient id="hudScrim" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#0F172A" stop-opacity="0"/>
+                  <stop offset="100%" stop-color="#0F172A" stop-opacity="0.92"/>
+                </linearGradient>
+                <rect y="310" width="800" height="240" fill="url(#hudScrim)"/>
+              </svg>
+
+              <!-- 左上HUD：稼働ステータス -->
+              <div class="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2">
+                <div id="hudTopStatus" class="inline-flex items-center gap-2 px-3 py-1.5 rounded bg-[#0F172A]/85 backdrop-blur-sm border border-white/15 text-white text-[11.5px] font-semibold">
+                  <!-- JSで描画 -->
+                </div>
+                <div class="hidden sm:inline-flex items-center px-2.5 py-1.5 rounded bg-[#0F172A]/80 border border-white/15 text-[#E2E8F0] text-[11px] font-medium tabular-nums">
+                  LIVE PREVIEW
+                </div>
+              </div>
+
+              <!-- 下部HUD：施設名＋モード連動ライブ判定カード -->
+              <div class="absolute bottom-3.5 left-3.5 right-3.5">
+                <div id="hudBottomCard" class="bg-[#0F172A]/90 backdrop-blur-sm border border-white/15 rounded p-3.5 text-white">
+                  <!-- JSで描画 -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== 3. 下部セクション：約2分でご覧いただける3つの確認ポイント ==================== -->
+    <section class="bg-white border-t border-[#E2E8F0] py-10 lg:py-12">
+      <div class="max-w-[1200px] mx-auto px-4 sm:px-6">
+        <!-- セクション見出し -->
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
+          <div>
+            <div class="text-[11px] font-bold tracking-[0.14em] text-[#9A732C] uppercase mb-1">
+              Demonstration Highlights
+            </div>
+            <h2 class="font-mincho text-[21px] sm:text-[24px] font-bold text-[#0F172A]">
+              約2分でご覧いただける3つの確認ポイント
+            </h2>
+          </div>
+          <p class="text-[12.5px] text-[#475569]">
+            各カードから該当機能の画面イメージと確認手順をご覧いただけます。
+          </p>
+        </div>
+
+        <!-- 3カラムグリッド -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- ポイント 01 -->
+          <button
+            type="button"
+            onclick="openPointModal('01')"
+            class="text-left group bg-[#F8F9FA] hover:bg-white border border-[#E2E8F0] hover:border-[#9A732C] rounded-md p-5 transition-colors flex flex-col justify-between gap-4 cursor-pointer"
+          >
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="font-mincho text-[22px] font-bold text-[#9A732C] tabular-nums leading-none">01</span>
+                <span class="text-[11px] font-semibold text-[#475569] bg-white border border-[#E2E8F0] px-2 py-0.5 rounded">施設一覧・ダッシュボード</span>
+              </div>
+              <h3 class="text-[15.5px] font-bold text-[#0F172A] leading-snug mb-2">
+                平常と災害のシームレスな切替
+              </h3>
+              <p class="text-[13px] text-[#334155] leading-[1.7] ja-phrase">
+                施設一覧の平常点検（期限・異常項目）から、災害時の開設判定・収容人数一覧へワンクリックで移行します。
+              </p>
+            </div>
+            <div class="pt-3 border-t border-[#E2E8F0] flex items-center justify-between text-[12px] font-bold text-[#0F172A] group-hover:text-[#9A732C] transition-colors">
+              <span>確認手順と画面を見る</span>
+              <span>→</span>
+            </div>
+          </button>
+
+          <!-- ポイント 02 -->
+          <button
+            type="button"
+            onclick="openPointModal('02')"
+            class="text-left group bg-[#F8F9FA] hover:bg-white border border-[#E2E8F0] hover:border-[#9A732C] rounded-md p-5 transition-colors flex flex-col justify-between gap-4 cursor-pointer"
+          >
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="font-mincho text-[22px] font-bold text-[#9A732C] tabular-nums leading-none">02</span>
+                <span class="text-[11px] font-semibold text-[#475569] bg-white border border-[#E2E8F0] px-2 py-0.5 rounded">インシデント・画像確認</span>
+              </div>
+              <h3 class="text-[15.5px] font-bold text-[#0F172A] leading-snug mb-2">
+                現場画像と点検記録の自動照合
+              </h3>
+              <p class="text-[13px] text-[#334155] leading-[1.7] ja-phrase">
+                監視カメラの抽出画像（搬入口車両・非常口備品）と過去の点検履歴を紐付け、最優先インシデントとして抽出します。
+              </p>
+            </div>
+            <div class="pt-3 border-t border-[#E2E8F0] flex items-center justify-between text-[12px] font-bold text-[#0F172A] group-hover:text-[#9A732C] transition-colors">
+              <span>確認手順と画面を見る</span>
+              <span>→</span>
+            </div>
+          </button>
+
+          <!-- ポイント 03 -->
+          <button
+            type="button"
+            onclick="openPointModal('03')"
+            class="text-left group bg-[#F8F9FA] hover:bg-white border border-[#E2E8F0] hover:border-[#9A732C] rounded-md p-5 transition-colors flex flex-col justify-between gap-4 cursor-pointer"
+          >
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="font-mincho text-[22px] font-bold text-[#9A732C] tabular-nums leading-none">03</span>
+                <span class="text-[11px] font-semibold text-[#475569] bg-white border border-[#E2E8F0] px-2 py-0.5 rounded">書類・AIアシスタント</span>
+              </div>
+              <h3 class="text-[15.5px] font-bold text-[#0F172A] leading-snug mb-2">
+                意思決定を支える帳票とAI照会
+              </h3>
+              <p class="text-[13px] text-[#334155] leading-[1.7] ja-phrase">
+                避難所開設記録の下書き自動生成（確認押印対応）と、記録にある事実のみを返す根拠付きAIアシスタントを備えています。
+              </p>
+            </div>
+            <div class="pt-3 border-t border-[#E2E8F0] flex items-center justify-between text-[12px] font-bold text-[#0F172A] group-hover:text-[#9A732C] transition-colors">
+              <span>確認手順と画面を見る</span>
+              <span>→</span>
+            </div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== 4. フッター ==================== -->
+  <footer class="bg-[#F8F9FA] border-t border-[#E2E8F0] py-5">
+    <div class="max-w-[1200px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-[11.5px] text-[#475569]">
+      <div>
+        ※ 本画面およびコンソール内の「翠嶺市」はデモンストレーション用の架空自治体であり、施設情報・点検記録はすべてモックデータです。
+      </div>
+      <div class="tabular-nums whitespace-nowrap font-medium text-[#334155]">
+        Demo v1.4 ｜ 基準日時 2026/09/12 14:52
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== 5. プレビュー／遷移確認モーダル ==================== -->
+  <div id="infoModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#0F172A]/65 p-4" role="dialog" aria-modal="true">
+    <div class="bg-white border border-[#CBD5E1] rounded-md w-full max-w-lg overflow-hidden shadow-xl">
+      <div class="px-5 py-3.5 bg-[#F8F9FA] border-b border-[#E2E8F0] flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span id="modalNumBadge" class="font-mincho text-[14px] font-bold text-[#9A732C] tabular-nums"></span>
+          <h3 id="modalTitle" class="text-[15px] font-bold text-[#0F172A]"></h3>
+        </div>
+        <button type="button" onclick="closeModal()" class="p-1 rounded text-[#475569] hover:bg-[#E2E8F0] hover:text-[#0F172A]" aria-label="閉じる">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div id="modalBody" class="p-5 space-y-4 text-[13.5px] text-[#334155] leading-relaxed">
+        <!-- JSで描画 -->
+      </div>
+      <div class="px-5 py-3 bg-[#F8F9FA] border-t border-[#E2E8F0] flex items-center justify-end gap-2.5">
+        <button type="button" onclick="closeModal()" class="h-9 px-4 rounded border border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] text-[12.5px] font-semibold text-[#0F172A]">
+          閉じる
+        </button>
+        <button id="modalPrimaryBtn" type="button" onclick="enterConsole()" class="h-9 px-5 rounded bg-[#0F172A] hover:bg-[#1E293B] text-white text-[12.5px] font-bold inline-flex items-center gap-1.5">
+          <span>コンソールへ進む</span>
+          <span class="text-[#B89348]">→</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 簡易トースト -->
+  <div id="toast" class="fixed bottom-5 right-5 bg-[#0F172A] text-white px-4 py-2.5 rounded border border-[#334155] text-[12px] font-medium opacity-0 pointer-events-none transition-opacity duration-200 z-50">
+  </div>
+
+  <script>
+    // ==================== モード状態管理（disaster | normal） ====================
+    let currentMode = 'disaster';
+    let targetRouteName = '統合ダッシュボード';
+
+    function renderModeUI() {
+      const headerBadge = document.getElementById('headerModeBadge');
+      const hudTop = document.getElementById('hudTopStatus');
+      const hudBottom = document.getElementById('hudBottomCard');
+
+      if (currentMode === 'disaster') {
+        headerBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-bold border whitespace-nowrap bg-[#FEF3C7] text-[#92400E] border-[#D97706]';
+        headerBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-[#D97706]"></span><span>災害時｜台風第14号接近</span>`;
+
+        hudTop.innerHTML = `
+          <span class="w-2 h-2 rounded-full bg-[#F59E0B] shrink-0"></span>
+          <span>災害時モード｜台風第14号接近</span>
+        `;
+
+        hudBottom.innerHTML = `
+          <div class="mode-transition space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-bold text-[14px] text-white">翠嶺市総合体育館・外観</div>
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-[#D97706] text-white tabular-nums">
+                条件付きで使える（収容 720名）
+              </span>
+            </div>
+            <div class="text-[12px] text-[#E2E8F0] leading-snug tabular-nums">
+              搬入口車両・非常口備品・発電機期限切れ（<span class="text-[#FCD34D] font-semibold">INC-20260912-007</span>）
+            </div>
+          </div>
+        `;
+      } else {
+        headerBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-bold border whitespace-nowrap bg-[#F1F5F9] text-[#0F172A] border-[#CBD5E1]';
+        headerBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-[#15803D]"></span><span>平常時｜定期点検管理</span>`;
+
+        hudTop.innerHTML = `
+          <span class="w-2 h-2 rounded-full bg-[#22C55E] shrink-0"></span>
+          <span>平常時モード｜定期点検管理</span>
+        `;
+
+        hudBottom.innerHTML = `
+          <div class="mode-transition space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-bold text-[14px] text-white">翠嶺市総合体育館・外観</div>
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-[#1E293B] text-[#F8FAFC] border border-[#94A3B8] tabular-nums">
+                点検管理中（要対応 2件）
+              </span>
+            </div>
+            <div class="text-[12px] text-[#E2E8F0] leading-snug tabular-nums">
+              非常用発電機 期限切れ（2026/08/28）・消防設備 備品指摘（K-F4）
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function toggleDemoMode() {
+      currentMode = (currentMode === 'disaster') ? 'normal' : 'disaster';
+      renderModeUI();
+      showToast(currentMode === 'disaster'
+        ? '「災害時モード（台風第14号接近）」に切り替えました'
+        : '「平常時モード（定期点検管理）」に切り替えました'
+      );
+    }
+
+    // ==================== モーダル制御 ====================
+    const pointDetails = {
+      '01': {
+        badge: 'POINT 01',
+        title: '平常と災害のシームレスな切替',
+        route: '施設一覧（平常／災害切替）',
+        desc: '平時は消防・発電機・受水槽・外壁・扉の点検期限を一覧管理し、発災時は同じデータ基盤から「使える／条件付き／使えない／未確認」の開設判定と収容人数を即座に表示します。',
+        checklist: [
+          '指定避難所 21施設の開設可否と収容合計（2,385名）を一目で把握',
+          '正常項目はチェックアイコンに集約し、期限切れ・異常行のみを強調表示'
+        ]
+      },
+      '02': {
+        badge: 'POINT 02',
+        title: '現場画像と点検記録の自動照合',
+        route: 'インシデント詳細（INC-20260912-007）',
+        desc: '固定カメラの抽出静止画（搬入口の白バン・非常口前の備品）と、平常時の点検記録（発電機の期限切れ）を自動関連付け（確度81%）。職員が優先的に対応すべきアクションを4項目に整理します。',
+        checklist: [
+          '監視カメラ3地点のタイムライン切替と相関マップの連動',
+          '推奨アクションのチェックリストによる対応進捗の可視化'
+        ]
+      },
+      '03': {
+        badge: 'POINT 03',
+        title: '意思決定を支える帳票とAI照会',
+        route: '書類・AIアシスタント',
+        desc: '同じ記録データから「避難所開設の記録（下書き）」と「施設点検記録簿」を自動生成。さらにAIアシスタントが接続済み系統の記録のみを根拠に、開設可能な代替施設などを回答します。',
+        checklist: [
+          '公文書形式の開設下書きプレビューと電子印影（確認押印）機能',
+          '推測を排し、根拠IDと連携範囲（5/8系統）を明示するAI回答'
+        ]
+      }
+    };
+
+    function openPointModal(key) {
+      const p = pointDetails[key];
+      if (!p) return;
+      targetRouteName = p.route;
+
+      document.getElementById('modalNumBadge').textContent = p.badge;
+      document.getElementById('modalTitle').textContent = p.title;
+      document.getElementById('modalBody').innerHTML = `
+        <p class="ja-phrase">${p.desc}</p>
+        <div class="p-3.5 rounded bg-[#F8F9FA] border border-[#E2E8F0] space-y-1.5">
+          <div class="text-[11.5px] font-bold text-[#0F172A]">デモでの確認ポイント</div>
+          <ul class="space-y-1 text-[12.5px] text-[#334155]">
+            ${p.checklist.map(item => `<li class="flex items-start gap-2"><span class="text-[#9A732C] font-bold">▪</span><span>${item}</span></li>`).join('')}
+          </ul>
+        </div>
+        <div class="text-[12px] text-[#475569]">
+          遷移先画面：<strong class="text-[#0F172A]">${p.route}</strong>
+        </div>
+      `;
+      showModal();
+    }
+
+    function openConsoleModal() {
+      targetRouteName = currentMode === 'disaster' ? '統合ダッシュボード（災害時モード）' : '施設一覧（平常時モード）';
+      document.getElementById('modalNumBadge').textContent = 'START DEMO';
+      document.getElementById('modalTitle').textContent = '防災施設コンソールを起動します';
+      document.getElementById('modalBody').innerHTML = `
+        <p class="ja-phrase">
+          翠嶺市（22施設・指定避難所21）のモデルデータを用いて、現在の<strong class="text-[#0F172A]">${currentMode === 'disaster' ? '災害時モード（台風第14号接近）' : '平常時モード（定期点検管理）'}</strong>でコンソールを開始します。
+        </p>
+        <div class="grid grid-cols-2 gap-2.5 text-[12px] tabular-nums">
+          <div class="p-2.5 rounded bg-[#F8F9FA] border border-[#E2E8F0]">
+            <div class="text-[#475569] text-[11px]">開始画面</div>
+            <div class="font-bold text-[#0F172A] mt-0.5">${targetRouteName}</div>
+          </div>
+          <div class="p-2.5 rounded bg-[#F8F9FA] border border-[#E2E8F0]">
+            <div class="text-[#475569] text-[11px]">想定所要時間</div>
+            <div class="font-bold text-[#0F172A] mt-0.5">約 2 分（ログイン不要）</div>
+          </div>
+        </div>
+      `;
+      showModal();
+    }
+
+    function showModal() {
+      const m = document.getElementById('infoModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeModal() {
+      const m = document.getElementById('infoModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function enterConsole() {
+      closeModal();
+      showToast(`「${targetRouteName}」へ遷移します（デモ）`);
+    }
+
+    document.getElementById('infoModal').addEventListener('click', (e) => {
+      if (e.target.id === 'infoModal') closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
+
+    // トースト通知
+    let toastTimer;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add('opacity-0'), 2400);
+    }
+
+    // 初期描画
+    renderModeUI();
+  </script>
+</body>
+</html>

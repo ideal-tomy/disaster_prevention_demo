@@ -23,6 +23,7 @@
   z-index: 20;
 }
 .compactConsole .topLeft { min-width: 0; }
+.consoleBrand { display: flex; align-items: center; gap: 12px; }
 .compactConsole .topLeft h1 { font-size: 14px; font-weight: 700; line-height: 1.25; }
 .compactConsole .topLeft p.deskOnly { display: block !important; margin: 0; font-size: 11px; }
 .compactConsole .topRight { gap: 8px; white-space: nowrap; }
@@ -204,6 +205,7 @@
 @media (max-width: 767px) {
   .compactConsole .topbar { gap: 8px; padding-inline: 10px; }
   .compactConsole .topLeft { gap: 6px; }
+  .consoleBrand { gap: 6px; }
   .compactConsole .topRight > :not(.btn) { display: none !important; }
 }
 
