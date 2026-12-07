@@ -1,81 +1,223 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { StillFrame } from "@/components/StillFrame";
 import { useReview } from "@/components/ReviewState";
-import type { ReviewDecision } from "@/data/suirei";
+import { DEMO_DATE, INCIDENT, REVIEW_ITEMS, type ReviewDecision, type ReviewItem } from "@/data/suirei";
+import styles from "./ReviewView.module.css";
 
-function statusText(id: string, decision: ReviewDecision, decidedNote?: string) {
-  if (decision === "needed") return decidedNote ?? "対応が必要（高木）";
+const STATUS_LABEL = { all: "すべて", pending: "未入力", needed: "対応が必要", ok: "問題なし" };
+const FILTERS = ["all", "pending", "needed", "ok"] as const;
+const FACILITY_NAMES = [...new Set(REVIEW_ITEMS.map((item) => item.facilityName))];
+const ACTIONS = ["needed", "ok"] as const;
+
+function historyText(item: ReviewItem, decision: ReviewDecision) {
+  if (decision === "needed") return item.decidedNote ?? "対応が必要（高木）";
   if (decision === "ok") return "問題なし（高木）";
-  return "確認してください";
+  return "未確認（職員の判定待ち）";
+}
+
+function StatusBadge({ decision }: { decision: ReviewDecision }) {
+  return <span className={styles.status} data-decision={decision}>{STATUS_LABEL[decision]}</span>;
+}
+
+function ReviewImage({ item }: { item: ReviewItem }) {
+  return (
+    <div className={styles.imageStage} data-ratio={item.ratio}>
+      <StillFrame src={item.file} fileName={item.fileName} ratio={item.ratio} box={item.box} label={item.label} />
+    </div>
+  );
+}
+
+function ImageMetadata({ item }: { item: ReviewItem }) {
+  const camera = INCIDENT.frames.find((entry) => entry.file === item.file);
+  return (
+    <div className={styles.metadata}>
+      {camera ? <><span>撮影：{DEMO_DATE} {camera.time}</span><span>カメラ：{camera.cameraId}</span></>
+        : <span>画像：{item.fileName}</span>}
+    </div>
+  );
+}
+
+function DecisionButtons({ item, decision }: { item: ReviewItem; decision: ReviewDecision }) {
+  const { setDecision } = useReview();
+  return (
+    <div className={styles.actions} role="group" aria-label={`${item.facilityName} ${item.place}の判定`}>
+      {ACTIONS.map((action) => (
+        <button key={action} type="button" data-action={action} aria-pressed={decision === action}
+          onClick={() => setDecision(item.id, action)}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+            {action === "needed" ? <path d="M12 4 2.5 20h19L12 4zm0 6v4m0 2v1" /> : <path d="m5 13 4 4L19 7" />}
+          </svg>
+          {STATUS_LABEL[action]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function ReviewDialog({ item, editingMemo, onClose }: { item: ReviewItem; editingMemo: boolean; onClose: () => void }) {
+  const { decisions, memos, setMemo } = useReview();
+  const [draft, setDraft] = useState(memos[item.id] ?? "");
+  const [saved, setSaved] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const memoInput = useRef<HTMLTextAreaElement>(null);
+  const decision = decisions[item.id];
+
+  useEffect(() => {
+    const element = dialog.current;
+    element?.showModal();
+    if (editingMemo) memoInput.current?.focus();
+    return () => element?.close();
+  }, [editingMemo]);
+
+  return (
+    <dialog ref={dialog} className={styles.dialog} aria-labelledby="review-dialog-title"
+      onCancel={(event) => { event.preventDefault(); onClose(); }}
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <div className={styles.dialogPanel}>
+        <header className={styles.dialogHeader}>
+          <StatusBadge decision={decision} />
+          <h3 id="review-dialog-title">{item.facilityName}　{item.place}</h3>
+          <button type="button" className={styles.close} aria-label="閉じる" onClick={onClose}>×</button>
+        </header>
+        <div className={styles.dialogBody}>
+          <div className={styles.preview}>
+            <ReviewImage item={item} />
+            <ImageMetadata item={item} />
+          </div>
+          <div className={styles.details}>
+            <div className={styles.summary}>
+              <span>AI検知内容</span>
+              <strong>{item.label ?? item.place}</strong>
+              <span className={styles.knowledge}>ナレッジ {item.knowledge}</span>
+            </div>
+            <p><strong>確認履歴：</strong>{historyText(item, decision)}</p>
+            {item.id === "van" ? <Link className="linkish" href="/console/documents">記録</Link> : null}
+            <form className={styles.memo} onSubmit={(event) => {
+              event.preventDefault();
+              setMemo(item.id, draft.trim());
+              setSaved(true);
+            }}>
+              <label htmlFor="review-memo">確認メモ（任意）</label>
+              <textarea id="review-memo" ref={memoInput} rows={3} value={draft}
+                placeholder="現地への連絡事項や是正状況などを記入"
+                onChange={(event) => { setDraft(event.target.value); setSaved(false); }} />
+              <div><span role="status">{saved ? "メモを保存しました" : ""}</span><button type="submit">メモを保存</button></div>
+            </form>
+            <div className={styles.finalDecision}>
+              <strong>職員による最終判定</strong>
+              <DecisionButtons item={item} decision={decision} />
+            </div>
+          </div>
+        </div>
+      </div>
+    </dialog>
+  );
 }
 
 export function ReviewView() {
-  const { decisions, setDecision, order, pendingCount } = useReview();
-  const needed = Object.values(decisions).filter((v) => v === "needed").length;
-  const ok = Object.values(decisions).filter((v) => v === "ok").length;
+  const { decisions, order, pendingCount, memos } = useReview();
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
+  const [facility, setFacility] = useState("");
+  const [query, setQuery] = useState("");
+  const [preview, setPreview] = useState<{ item: ReviewItem; editingMemo: boolean } | null>(null);
+  const counts = {
+    all: order.length,
+    pending: pendingCount,
+    needed: Object.values(decisions).filter((value) => value === "needed").length,
+    ok: Object.values(decisions).filter((value) => value === "ok").length
+  };
+  const search = query.trim().toLowerCase();
+  const items = order.filter((item) =>
+    (filter === "all" || decisions[item.id] === filter) &&
+    (!facility || item.facilityName === facility) &&
+    [item.facilityName, item.place, item.label, item.knowledge].some((value) => value?.toLowerCase().includes(search))
+  );
 
   return (
-    <section>
-      <div className="pageHead">
+    <section className={styles.view}>
+      <div className={styles.heading}>
         <h2>画像確認</h2>
-        <p>候補を挙げ、職員が押す</p>
+        <p>AI検知候補を確認し、職員が「対応が必要／問題なし」を判定</p>
+        <span aria-live="polite">表示：<strong>{items.length}</strong> / {order.length} 件</span>
       </div>
-      <div className="reviewStats">
-        <span>未入力 {pendingCount}</span>
-        <span>対応が必要 {needed}</span>
-        <span>問題なし {ok}</span>
+      <div className={styles.toolbar}>
+        <div className={styles.filters} role="group" aria-label="確認状態で絞り込み">
+          {FILTERS.map((value) => (
+            <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>
+              {STATUS_LABEL[value]} <span>{counts[value]}</span>
+            </button>
+          ))}
+        </div>
+        <div className={styles.searchTools}>
+          <select aria-label="施設で絞り込み" value={facility} onChange={(event) => setFacility(event.target.value)}>
+            <option value="">すべての施設</option>
+            {FACILITY_NAMES.map((name) => <option key={name}>{name}</option>)}
+          </select>
+          <div className={styles.search}>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="10" cy="10" r="6" /><path d="m15 15 5 5" />
+            </svg>
+            <input aria-label="場所・検知内容・コードで検索" placeholder="場所・検知内容・コードで検索"
+              value={query} onChange={(event) => setQuery(event.target.value)} />
+            {query ? <button type="button" aria-label="検索クリア" onClick={() => setQuery("")}>×</button> : null}
+          </div>
+        </div>
       </div>
-      <div className="reviewList">
-        {order.map((item) => {
-          const decision = decisions[item.id];
-          return (
-            <article className="reviewCard" key={item.id}>
-              <StillFrame
-                src={item.file}
-                fileName={item.fileName}
-                ratio={item.ratio ?? "wide"}
-                box={item.box}
-                label={item.label}
-              />
-              <div>
-                <h3>
-                  {item.facilityName}　{item.place}
-                </h3>
-                {item.label ? <p style={{ margin: "0 0 6px" }}>{item.label}</p> : null}
-                <p style={{ margin: 0 }}>{statusText(item.id, decision, item.decidedNote)}</p>
-                <p style={{ color: "var(--muted)", fontSize: 13 }}>ナレッジ {item.knowledge}</p>
-                {item.id === "van" ? (
-                  <p>
-                    <Link className="linkish" href="/console/documents">
-                      記録
-                    </Link>
-                  </p>
-                ) : null}
-                <div className="btnRow">
-                  <button
-                    type="button"
-                    className="btn btnPrimary"
-                    aria-pressed={decision === "needed"}
-                    onClick={() => setDecision(item.id, "needed")}
-                  >
-                    対応が必要
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btnGhost"
-                    aria-pressed={decision === "ok"}
-                    onClick={() => setDecision(item.id, "ok")}
-                  >
-                    問題なし
-                  </button>
-                </div>
-              </div>
-            </article>
-          );
-        })}
+      <div className={styles.scroll}>
+        {items.length ? (
+          <div className={styles.grid}>
+            {items.map((item) => {
+              const decision = decisions[item.id];
+              return (
+                <article key={item.id} className={styles.card}>
+                  <div className={styles.cardImage}>
+                    <ReviewImage item={item} />
+                    <StatusBadge decision={decision} />
+                    <button type="button" className={styles.enlarge} aria-label={`${item.place}の画像を拡大`}
+                      onClick={() => setPreview({ item, editingMemo: false })}>
+                      <span>
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <circle cx="10" cy="10" r="6" /><path d="m15 15 5 5M10 7v6M7 10h6" />
+                        </svg>
+                        拡大
+                      </span>
+                    </button>
+                  </div>
+                  <div className={styles.cardBody}>
+                    <div className={styles.cardHeading}>
+                      <h3>{item.facilityName}　{item.place}</h3>
+                      <button type="button" className={styles.editMemo} onClick={() => setPreview({ item, editingMemo: true })}>メモ編集</button>
+                    </div>
+                    <div className={styles.tags}>
+                      <span>AI検知：{item.label ?? item.place}</span>
+                      <span className={styles.knowledge}>ナレッジ {item.knowledge}</span>
+                    </div>
+                    <div className={styles.cardInfo}>
+                      <ImageMetadata item={item} />
+                      <p>確認：<span data-decision={decision}>{historyText(item, decision)}</span>
+                        {item.id === "van" ? <Link className="linkish" href="/console/documents">記録</Link> : null}
+                      </p>
+                      {memos[item.id] ? <p className={styles.memoExcerpt} title={memos[item.id]}>メモ：{memos[item.id]}</p> : null}
+                    </div>
+                  </div>
+                  <footer className={styles.cardFooter}><DecisionButtons item={item} decision={decision} /></footer>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div className={styles.empty}>
+            <p>条件に一致する画像候補はありません</p>
+            <button type="button" onClick={() => { setFilter("all"); setFacility(""); setQuery(""); }}>
+              絞り込みをリセット
+            </button>
+          </div>
+        )}
       </div>
+      {preview ? <ReviewDialog {...preview} onClose={() => setPreview(null)} /> : null}
     </section>
   );
 }

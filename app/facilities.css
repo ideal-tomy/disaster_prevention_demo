@@ -1,4 +1,4 @@
-.facilitiesShell {
+.compactConsole {
   --ink: #111827;
   --muted: #525252;
   --line: #d1d5db;
@@ -15,21 +15,21 @@
   line-height: 1.5;
 }
 
-.facilitiesShell .topbar {
+.compactConsole .topbar {
   height: 52px;
   flex: none;
   padding: 0 16px;
   background: white;
   z-index: 20;
 }
-.facilitiesShell .topLeft { min-width: 0; }
-.facilitiesShell .brandMark { width: 32px; height: 32px; flex: none; font-weight: 700; }
-.facilitiesShell .topLeft h1 { font-size: 14px; font-weight: 700; line-height: 1.25; }
-.facilitiesShell .topLeft p.deskOnly { display: block !important; margin: 0; font-size: 11px; }
-.facilitiesShell .topRight { gap: 8px; white-space: nowrap; }
-.facilitiesShell .topRight .deskOnly { display: inline-flex !important; }
-.facilitiesShell .clock { font-size: 14px; font-weight: 700; }
-.facilitiesShell .topRight .btn {
+.compactConsole .topLeft { min-width: 0; }
+.compactConsole .brandMark { width: 32px; height: 32px; flex: none; font-weight: 700; }
+.compactConsole .topLeft h1 { font-size: 14px; font-weight: 700; line-height: 1.25; }
+.compactConsole .topLeft p.deskOnly { display: block !important; margin: 0; font-size: 11px; }
+.compactConsole .topRight { gap: 8px; white-space: nowrap; }
+.compactConsole .topRight .deskOnly { display: inline-flex !important; }
+.compactConsole .clock { font-size: 14px; font-weight: 700; }
+.compactConsole .topRight .btn {
   min-height: 32px;
   padding: 0 14px;
   margin-left: 4px;
@@ -38,9 +38,9 @@
   font-size: 12px;
   font-weight: 600;
 }
-.facilitiesShell .topRight .btn:hover { background: #1f2937; }
-.facilitiesShell .bodyRow { display: flex; position: relative; overflow: hidden; }
-.facilitiesShell .nav {
+.compactConsole .topRight .btn:hover { background: #1f2937; }
+.compactConsole .bodyRow { display: flex; position: relative; overflow: hidden; }
+.compactConsole .nav {
   display: flex;
   width: 210px;
   gap: 2px;
@@ -48,7 +48,7 @@
   background: white;
   overflow-y: auto;
 }
-.facilitiesShell .nav a {
+.compactConsole .nav a {
   flex: none;
   min-height: 36px;
   border: 1px solid transparent;
@@ -57,14 +57,14 @@
   font-size: 13px;
   font-weight: 500;
 }
-.facilitiesShell .nav a:hover { background: #f3f4f6; }
-.facilitiesShell .nav a[aria-current="page"] {
+.compactConsole .nav a:hover { background: #f3f4f6; }
+.compactConsole .nav a[aria-current="page"] {
   background: #eff6ff;
   border-color: #bfdbfe;
   color: var(--ink);
   font-weight: 700;
 }
-.facilitiesShell .badge {
+.compactConsole .badge {
   min-width: 20px;
   height: 20px;
   border: 1px solid #fdba74;
@@ -73,17 +73,17 @@
   font-size: 11px;
   font-weight: 700;
 }
-.facilitiesShell .navFoot.deskOnly {
+.compactConsole .navFoot.deskOnly {
   display: block !important;
   margin-inline: -10px;
   border-top: 1px solid #e5e7eb;
   font-size: 11px;
 }
-.facilitiesShell .navFoot strong { margin-bottom: 2px; color: #374151; font-weight: 600; }
-.facilitiesShell .main { min-width: 0; padding: 16px 20px; overflow: auto; }
-.facilitiesShell .phoneBar,
-.facilitiesMenu,
-.facilitiesMenuBackdrop { display: none; }
+.compactConsole .navFoot strong { margin-bottom: 2px; color: #374151; font-weight: 600; }
+.compactConsole .main { min-width: 0; padding: 16px 20px; overflow: auto; }
+.compactConsole .phoneBar,
+.compactConsoleMenu,
+.compactConsoleMenuBackdrop { display: none; }
 
 .facilitiesView { display: flex; flex-direction: column; gap: 12px; height: 100%; }
 .facilitiesHeading {
@@ -180,7 +180,7 @@
 .facilitiesName .mark { flex: none; margin: 0; }
 .facilitiesName .markDashed { border: 0; background: #9ca3af; }
 .facilitiesView .pill,
-.facilitiesShell .topRight .pill,
+.compactConsole .topRight .pill,
 .facilitiesView .checkResult,
 .facilitiesName .incHint {
   display: inline-block;
@@ -199,7 +199,7 @@
 .facilitiesView .pillOk { border-color: #86efac; background: #dcfce7; color: #166534; }
 .facilitiesView .pillWarn,
 .facilitiesView .checkResult { border-color: #fcd34d; background: #fef3c7; color: #92400e; }
-.facilitiesShell .topRight .pillWarn { border-color: #f59e0b; background: #fef3c7; color: #92400e; }
+.compactConsole .topRight .pillWarn { border-color: #f59e0b; background: #fef3c7; color: #92400e; }
 .facilitiesView .pillStop,
 .facilitiesName .incHint,
 .facilitiesView .checkResult[data-value="期限切れ"] { border-color: #fca5a5; background: #fee2e2; color: #991b1b; }
@@ -218,19 +218,19 @@
 }
 
 @media (max-width: 1023px) {
-  .facilitiesShell .main { padding: 16px; }
-  .facilitiesShell .nav { display: none; position: absolute; inset: 0 auto 0 0; z-index: 12; }
-  .facilitiesShell .nav[data-open="true"] { display: flex; }
-  .facilitiesMenu { display: inline-grid; flex: none; place-items: center; width: 32px; height: 32px; padding: 6px; border: 0; border-radius: 4px; background: transparent; color: #374151; }
-  .facilitiesMenu svg { width: 20px; }
-  .facilitiesMenu:hover { background: #f3f4f6; }
-  .facilitiesMenuBackdrop { display: block; position: absolute; inset: 0; z-index: 11; border: 0; background: #0005; }
+  .compactConsole .main { padding: 16px; }
+  .compactConsole .nav { display: none; position: absolute; inset: 0 auto 0 0; z-index: 12; }
+  .compactConsole .nav[data-open="true"] { display: flex; }
+  .compactConsoleMenu { display: inline-grid; flex: none; place-items: center; width: 32px; height: 32px; padding: 6px; border: 0; border-radius: 4px; background: transparent; color: #374151; }
+  .compactConsoleMenu svg { width: 20px; }
+  .compactConsoleMenu:hover { background: #f3f4f6; }
+  .compactConsoleMenuBackdrop { display: block; position: absolute; inset: 0; z-index: 11; border: 0; background: #0005; }
 }
 
 @media (max-width: 767px) {
-  .facilitiesShell .topbar { gap: 8px; padding-inline: 10px; }
-  .facilitiesShell .topLeft { gap: 6px; }
-  .facilitiesShell .topRight > :not(.btn) { display: none !important; }
+  .compactConsole .topbar { gap: 8px; padding-inline: 10px; }
+  .compactConsole .topLeft { gap: 6px; }
+  .compactConsole .topRight > :not(.btn) { display: none !important; }
 }
 
 @media (max-width: 639px) {
