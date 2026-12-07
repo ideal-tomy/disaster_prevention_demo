@@ -3,6 +3,7 @@
 import { ConsoleShell } from "@/components/ConsoleShell";
 import { DocumentStampProvider } from "@/components/DocumentStampState";
 import { IncidentProvider } from "@/components/IncidentState";
+import { IntegrationProvider } from "@/components/IntegrationState";
 import { ReviewProvider } from "@/components/ReviewState";
 
 export function ConsoleFrame({ children }: { children: React.ReactNode }) {
@@ -10,7 +11,9 @@ export function ConsoleFrame({ children }: { children: React.ReactNode }) {
     <ReviewProvider>
       <IncidentProvider>
         <DocumentStampProvider>
-          <ConsoleShell>{children}</ConsoleShell>
+          <IntegrationProvider>
+            <ConsoleShell>{children}</ConsoleShell>
+          </IntegrationProvider>
         </DocumentStampProvider>
       </IncidentProvider>
     </ReviewProvider>

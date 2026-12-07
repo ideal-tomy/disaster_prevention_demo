@@ -66,14 +66,22 @@ button { cursor: pointer; }
 }
 
 .brandMark {
-  width: 28px;
-  height: 28px;
+  position: relative;
+  flex: none;
+  width: 32px;
+  height: 32px;
   border-radius: 8px;
-  background: var(--ink);
-  color: #fff;
+  background: #111827;
   display: grid;
   place-items: center;
-  font-size: 13px;
+}
+
+.brandMark::before {
+  content: "";
+  width: 21px;
+  height: 19px;
+  background: white;
+  clip-path: polygon(50% 0, 100% 37%, 91% 48%, 85% 43%, 85% 100%, 59% 100%, 59% 67%, 41% 67%, 41% 100%, 15% 100%, 15% 43%, 9% 48%, 0 37%);
 }
 
 .demoTag {
@@ -236,28 +244,53 @@ button { cursor: pointer; }
 .bodyRow { display: flex; flex: 1; min-height: 0; }
 
 .nav {
-  width: 232px;
+  width: 208px;
   flex: none;
-  background: var(--nav);
-  border-right: 1px solid var(--line);
+  background: white;
+  border-right: 1px solid #d1d5db;
   display: flex;
   flex-direction: column;
-  padding: 12px 10px 16px;
+  gap: 3px;
+  padding: 12px 10px 0;
+  overflow-y: auto;
 }
 
 .nav a {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 40px;
+  flex: none;
+  gap: 8px;
+  min-height: 38px;
   padding: 0 12px;
-  border-radius: 8px;
-  color: var(--ink);
-  font-size: 14px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: #374151;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
 }
 
-.nav a:hover { background: #eef1f4; }
-.nav a[aria-current="page"] { background: var(--surface); font-weight: 500; }
+.nav a:hover { background: #f3f4f6; color: #111827; }
+.nav a[aria-current="page"] {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  box-shadow: inset 3px 0 #2563eb;
+  color: #1e3a8a;
+  font-weight: 700;
+}
+.nav a:focus-visible { outline: 2px solid #2563eb; outline-offset: -2px; }
+.nav .badge {
+  flex: none;
+  min-width: 20px;
+  height: 20px;
+  border: 1px solid #fdba74;
+  background: #fff7ed;
+  color: #9a3412;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
 
 .badge {
   min-width: 18px;
@@ -274,12 +307,15 @@ button { cursor: pointer; }
 
 .navFoot {
   margin-top: auto;
-  padding: 12px;
-  color: var(--muted);
-  font-size: 12px;
+  margin-inline: -10px;
+  padding: 12px 14px;
+  border-top: 1px solid #e5e7eb;
+  background: #f9fafb;
+  color: #525252;
+  font-size: 11px;
 }
 
-.navFoot strong { display: block; color: var(--ink); font-weight: 500; margin-bottom: 4px; }
+.navFoot strong { display: block; color: #374151; font-size: 12px; font-weight: 600; margin-bottom: 2px; }
 
 .main {
   flex: 1;
@@ -738,8 +774,6 @@ table.fac tbody tr.dueRow td {
   .fadeCell, .btn, .seg button { transition: none; }
 }
 
-.phoneBar, .moreSheet, .moreBackdrop { display: none; }
-.moreLead { display: none; }
 
 @media (max-width: 1099px) {
   html, body { overflow-x: hidden; }
@@ -756,71 +790,6 @@ table.fac tbody tr.dueRow td {
   .nav { display: none; }
   .main { padding: 16px 16px calc(72px + env(safe-area-inset-bottom)); }
 
-  .phoneBar {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 30;
-    background: rgba(255, 255, 255, 0.94);
-    backdrop-filter: blur(16px);
-    border-top: 1px solid var(--line);
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-  .phoneBar a,
-  .phoneBar button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    min-height: 56px;
-    border: 0;
-    background: transparent;
-    color: var(--muted);
-    font: inherit;
-    font-size: 12px;
-  }
-  .phoneBar a[aria-current="page"],
-  .phoneBar button[aria-current="page"] {
-    background: var(--nav);
-    color: var(--ink);
-    font-weight: 500;
-  }
-  .phoneBar .badge { font-size: 10px; min-width: 16px; }
-
-  .moreBackdrop {
-    display: block;
-    position: fixed;
-    inset: 0;
-    border: 0;
-    background: rgba(28, 36, 48, 0.28);
-    z-index: 31;
-  }
-  .moreSheet {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 32;
-    background: var(--surface);
-    border-radius: 16px 16px 0 0;
-    padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
-    box-shadow: 0 -12px 32px rgba(28, 36, 48, 0.08);
-  }
-  .moreLead { display: inline-flex; width: 100%; margin-bottom: 8px; }
-  .moreSheet a:not(.moreLead) {
-    display: flex;
-    align-items: center;
-    min-height: 48px;
-    padding: 0 8px;
-    border-radius: 8px;
-  }
-  .moreSheet a[aria-current="page"] { background: var(--nav); }
 
   .lp { overflow-x: hidden; }
   .lpHero {

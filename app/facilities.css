@@ -23,7 +23,6 @@
   z-index: 20;
 }
 .compactConsole .topLeft { min-width: 0; }
-.compactConsole .brandMark { width: 32px; height: 32px; flex: none; font-weight: 700; }
 .compactConsole .topLeft h1 { font-size: 14px; font-weight: 700; line-height: 1.25; }
 .compactConsole .topLeft p.deskOnly { display: block !important; margin: 0; font-size: 11px; }
 .compactConsole .topRight { gap: 8px; white-space: nowrap; }
@@ -40,40 +39,8 @@
 }
 .compactConsole .topRight .btn:hover { background: #1f2937; }
 .compactConsole .bodyRow { display: flex; position: relative; overflow: hidden; }
-.compactConsole .nav {
-  display: flex;
-  width: 210px;
-  gap: 2px;
-  padding: 10px 10px 0;
-  background: white;
-  overflow-y: auto;
-}
-.compactConsole .nav a {
-  flex: none;
-  min-height: 36px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  color: #374151;
-  font-size: 13px;
-  font-weight: 500;
-}
-.compactConsole .nav a:hover { background: #f3f4f6; }
-.compactConsole .nav a[aria-current="page"] {
-  background: #eff6ff;
-  border-color: #bfdbfe;
-  color: var(--ink);
-  font-weight: 700;
-}
-.compactConsole[data-documents] .nav a[aria-current="page"],
-.compactConsole[data-incident] .nav a[aria-current="page"],
-.compactConsole[data-dashboard] .nav a[aria-current="page"] {
-  background: #f3f4f6;
-  border-color: transparent;
-  border-left-color: #111827;
-  box-shadow: inset 2px 0 #111827;
-}
-.compactConsole[data-incident] .nav { width: 200px; }
-.compactConsole[data-dashboard] .nav { width: 208px; }
+.compactConsole .nav { display: flex; }
+.compactConsole[data-integrations] .topbar { height: 48px; }
 
 @media print {
   .compactConsole[data-documents],
@@ -88,24 +55,7 @@
   .compactConsole[data-documents] .topbar,
   .compactConsole[data-documents] .nav { display: none; }
 }
-.compactConsole .badge {
-  min-width: 20px;
-  height: 20px;
-  border: 1px solid #fdba74;
-  background: #fef3c7;
-  color: #9a3412;
-  font-size: 11px;
-  font-weight: 700;
-}
-.compactConsole .navFoot.deskOnly {
-  display: block !important;
-  margin-inline: -10px;
-  border-top: 1px solid #e5e7eb;
-  font-size: 11px;
-}
-.compactConsole .navFoot strong { margin-bottom: 2px; color: #374151; font-weight: 600; }
 .compactConsole .main { min-width: 0; padding: 16px 20px; overflow: auto; }
-.compactConsole .phoneBar,
 .compactConsoleMenu,
 .compactConsoleMenuBackdrop { display: none; }
 
@@ -258,5 +208,10 @@
 }
 
 @media (max-width: 639px) {
+  .compactConsole .main { padding: 12px; }
+  .compactConsole .topbar { height: 48px; }
+  .compactConsole .topLeft p.deskOnly { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .compactConsole .brandMark { width: 26px; height: 26px; border-radius: 6px; }
+  .compactConsole .brandMark::before { scale: .8; }
   .facilitiesSearch input { width: 200px; }
 }

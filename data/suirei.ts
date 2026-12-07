@@ -650,15 +650,172 @@ export const FACILITY_DOCUMENTS = {
   }
 } as const;
 
-export const INTEGRATIONS = [
-  { name: "施設台帳", status: "connected" as const, note: "22施設の名前と種別" },
-  { name: "備蓄台帳", status: "connected" as const, note: "日数。記録がない施設は空欄" },
-  { name: "消防設備の点検紙", status: "connected" as const, note: "期限と位置の指摘" },
-  { name: "点検記録の転記", status: "connected" as const, note: "高木がファイルした日付" },
-  { name: "受水槽・給水", status: "connected" as const, note: "水位と残留塩素。断水の有無" },
-  { name: "非常用発電機", status: "checking" as const, note: "業者紙はある。試験の値が項目としてそろっていない" },
-  { name: "固定カメラの静止画", status: "checking" as const, note: "総合体育館の3台だけ抽出できている。公民館と学校は未接続" },
-  { name: "外壁・躯体", status: "unlinked" as const, note: "紙のまま。桜小学校体育館と東公民館は手入力の記録だけ" }
+export type IntegrationStatus = "connected" | "checking" | "unlinked";
+
+export type Integration = {
+  id: string;
+  name: string;
+  method: string;
+  status: IntegrationStatus;
+  note: string;
+  lastSync: string;
+  covered: number;
+  total: number;
+  scopeNote: string;
+  issueTitle: string;
+  issueDetail: string;
+  fields: { name: string; state: string; ok: boolean }[];
+};
+
+export const INTEGRATIONS: Integration[] = [
+  {
+    id: "facility-master",
+    name: "施設台帳",
+    method: "CSV自動連携",
+    status: "connected",
+    note: "22施設の名前と種別",
+    lastSync: "2026/09/12 06:00",
+    covered: 22,
+    total: 22,
+    scopeNote: "22/22施設",
+    issueTitle: "正常に自動同期されています",
+    issueDetail: "毎朝06:00に庁内基幹サーバーから指定避難所22施設の名称・種別・収容定員を自動取得しています。欠損はありません。",
+    fields: [
+      { name: "施設名・コード", state: "自動取得", ok: true },
+      { name: "施設種別（体育館等）", state: "自動取得", ok: true },
+      { name: "収容定員（台帳）", state: "自動取得", ok: true },
+      { name: "地区区分", state: "自動取得", ok: true }
+    ]
+  },
+  {
+    id: "stock-master",
+    name: "備蓄台帳",
+    method: "Excel取込",
+    status: "connected",
+    note: "日数。記録がない施設は空欄",
+    lastSync: "2026/09/10 17:15",
+    covered: 19,
+    total: 22,
+    scopeNote: "19/22施設",
+    issueTitle: "連携済み（一部施設は空欄あり）",
+    issueDetail: "防災危機管理課のExcel台帳を取り込み済み。児童館など3施設は備蓄品目未登録のため空欄表示となっています。",
+    fields: [
+      { name: "飲料水・食料（日数）", state: "Excel取込", ok: true },
+      { name: "毛布・簡易トイレ数", state: "Excel取込", ok: true },
+      { name: "消費期限アラート", state: "自動計算", ok: true },
+      { name: "未登録3施設", state: "空欄扱い", ok: false }
+    ]
+  },
+  {
+    id: "fire-inspection",
+    name: "消防設備の点検紙",
+    method: "OCR＋確認",
+    status: "connected",
+    note: "期限と位置の指摘",
+    lastSync: "2026/09/09 14:20",
+    covered: 21,
+    total: 22,
+    scopeNote: "21/22施設",
+    issueTitle: "OCR読取＋職員確認で連携中",
+    issueDetail: "点検報告書のPDFをOCRで項目抽出し、指摘事項（非常口前の備品、消火器位置など）を施設一覧とインシデントへ反映済みです。",
+    fields: [
+      { name: "次回点検期限", state: "OCR抽出済", ok: true },
+      { name: "指摘内容（備品・位置）", state: "確認済", ok: true },
+      { name: "ナレッジ参照ID", state: "自動採番", ok: true }
+    ]
+  },
+  {
+    id: "inspection-log",
+    name: "点検記録の転記",
+    method: "フォルダ監視",
+    status: "connected",
+    note: "高木がファイルした日付",
+    lastSync: "2026/09/12 11:30",
+    covered: 20,
+    total: 22,
+    scopeNote: "20/22施設",
+    issueTitle: "共有フォルダ監視で自動反映",
+    issueDetail: "総務担当（高木）が共有フォルダに格納した点検記録ファイルの更新日時とファイル名を自動取り込みしています。",
+    fields: [
+      { name: "格納日時・記録日", state: "自動取得", ok: true },
+      { name: "担当者名", state: "フォルダ名抽出", ok: true },
+      { name: "添付PDFリンク", state: "紐付け済", ok: true }
+    ]
+  },
+  {
+    id: "water-tank",
+    name: "受水槽・給水",
+    method: "API連携",
+    status: "connected",
+    note: "水位と残留塩素。断水の有無",
+    lastSync: "2026/09/12 14:45",
+    covered: 22,
+    total: 22,
+    scopeNote: "22/22施設",
+    issueTitle: "15分間隔のAPI自動連携が稼働中",
+    issueDetail: "水道局監視システムとAPI接続済み。全22施設の受水槽水位・残留塩素・断水アラートをリアルタイム取得しています。",
+    fields: [
+      { name: "受水槽水位（下限判定）", state: "API自動", ok: true },
+      { name: "残留塩素濃度", state: "API自動", ok: true },
+      { name: "断水・減圧アラート", state: "API自動", ok: true }
+    ]
+  },
+  {
+    id: "generator",
+    name: "非常用発電機",
+    method: "業者紙PDF",
+    status: "checking",
+    note: "業者紙はある。試験の値が項目としてそろっていない",
+    lastSync: "2026/08/28（期限注意）",
+    covered: 14,
+    total: 22,
+    scopeNote: "14/22施設",
+    issueTitle: "書式バラつきにより項目マッピング未完了",
+    issueDetail: "保守業者ごとの紙PDFは受領済みだが、負荷試験値や燃料残量の記載欄が統一されておらず、総合体育館の期限切れ（2026/08/28）以外の8施設が未構造化です。",
+    fields: [
+      { name: "次回点検日", state: "一部抽出（14/22）", ok: false },
+      { name: "無負荷・負荷試験結果", state: "書式不統一", ok: false },
+      { name: "燃料残量（%）", state: "PDF目視のみ", ok: false },
+      { name: "業者点検紙PDF", state: "ファイル保管済", ok: true }
+    ]
+  },
+  {
+    id: "fixed-camera",
+    name: "固定カメラの静止画",
+    method: "RTSP抽出",
+    status: "checking",
+    note: "総合体育館の3台だけ抽出できている。公民館と学校は未接続",
+    lastSync: "2026/09/12 14:36",
+    covered: 1,
+    total: 22,
+    scopeNote: "1/22施設（3台）",
+    issueTitle: "総合体育館のみ先行接続・他21施設が未接続",
+    issueDetail: "翠嶺市総合体育館の3台（東側搬入口・北側入口・西側非常口）はRTSP静止画抽出とAI検知が稼働中。公民館・学校系はネットワーク開通待ちです。",
+    fields: [
+      { name: "静止画スナップショット", state: "3台のみ稼働", ok: true },
+      { name: "AI物体検知（車両/人物/備品）", state: "総合体育館のみ", ok: true },
+      { name: "公民館・学校カメラ接続", state: "未接続（21施設）", ok: false }
+    ]
+  },
+  {
+    id: "outer-wall",
+    name: "外壁・躯体",
+    method: "紙台帳（未接続）",
+    status: "unlinked",
+    note: "紙のまま。桜小学校体育館と東公民館は手入力の記録だけ",
+    lastSync: "未連携",
+    covered: 2,
+    total: 22,
+    scopeNote: "2/22施設（手入力）",
+    issueTitle: "紙台帳のまま未接続・データ欠損が最大",
+    issueDetail: "法定点検結果が建築課の紙ファイルのみで管理されており、システム未接続。現在は危険箇所のある「桜小学校体育館」と「東公民館」の2施設だけ手入力で反映しています。",
+    fields: [
+      { name: "法定点検日", state: "手入力のみ（2施設）", ok: false },
+      { name: "剥離・ひび割れ指摘", state: "紙台帳に記載", ok: false },
+      { name: "現地写真添付", state: "なし", ok: false },
+      { name: "立入制限フラグ", state: "手動反映", ok: false }
+    ]
+  }
 ];
 
 export function dueLabel(due: DueKind): string {

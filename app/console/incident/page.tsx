@@ -84,7 +84,7 @@ export default function IncidentPage() {
       </header>
       <div className={styles.layout}>
         <div className={styles.pane}>
-          <section className={styles.card} ref={viewer} aria-label="抽出静止画ビューア">
+          <section className={`${styles.card} ${styles.viewer}`} ref={viewer} aria-label="抽出静止画ビューア">
             <header className={styles.bar}>
               <FrameMeta frame={frame} />
               <button type="button" className={styles.button} onClick={() => dialog.current?.showModal()}><ZoomIcon />拡大</button>
@@ -106,7 +106,7 @@ export default function IncidentPage() {
               ))}
             </div>
           </section>
-          <section className={styles.card} ref={recordSection} tabIndex={-1} data-highlight={recordsActive}
+          <section className={`${styles.card} ${styles.related}`} ref={recordSection} tabIndex={-1} data-highlight={recordsActive}
             aria-labelledby="incident-records-title">
             <header className={styles.bar}>
               <h3 id="incident-records-title">平常時の関連記録（{records.length}件）</h3>
@@ -154,7 +154,7 @@ export default function IncidentPage() {
               </button>
             </div>
           </section>
-          <section className={styles.card}>
+          <section className={`${styles.card} ${styles.actionCard}`}>
             <header className={styles.actionHeader}>
               <div><h3>推奨アクション</h3><span className={styles.tag} aria-live="polite">{done} / {actions.length} 完了</span></div>
               <progress aria-label="推奨アクションの進捗" value={done} max={actions.length} data-complete={done === actions.length} />

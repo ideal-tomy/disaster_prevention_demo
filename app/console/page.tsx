@@ -5,9 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useDocumentStamps } from "@/components/DocumentStampState";
 import { useIncidentStatus } from "@/components/IncidentState";
+import { useIntegrations } from "@/components/IntegrationState";
 import { useReview } from "@/components/ReviewState";
 import {
-  DEMO_CLOCK, DEMO_DATE, FACILITIES, FACILITY_DOCUMENTS, INCIDENT, INTEGRATIONS,
+  DEMO_CLOCK, DEMO_DATE, FACILITIES, FACILITY_DOCUMENTS, INCIDENT,
   formatCapacity, judgmentLabel, type CheckCells, type Judgment
 } from "@/data/suirei";
 import styles from "./dashboard.module.css";
@@ -17,7 +18,6 @@ const KINDS = ["usable", "conditional", "unusable", "unknown"] as const;
 const GROUPS = KINDS.map((kind) => ({ kind, facilities: SHELTERS.filter((facility) => facility.judgment === kind) }));
 const LABELS = { usable: "使える", conditional: "条件付き", unusable: "使えない", unknown: "確認できていない" };
 const CAPACITY = GROUPS[0].facilities.reduce((sum, facility) => sum + (facility.capacity ?? 0), 0);
-const CONNECTED = INTEGRATIONS.filter((integration) => integration.status === "connected").length;
 const INTEGRATION_STATUS = { connected: "✓ 連携済", checking: "確認中", unlinked: "紙のまま" };
 const EQUIPMENT: { key: keyof CheckCells; label: string }[] = [
   { key: "fire", label: "消防" }, { key: "gen", label: "発電機" }, { key: "tank", label: "受水槽" },
@@ -75,6 +75,8 @@ export default function DashboardPage() {
   const { confirmed } = useIncidentStatus();
   const { decisions, order, pendingCount } = useReview();
   const { stamps } = useDocumentStamps();
+  const { systems } = useIntegrations();
+  const connected = systems.filter((system) => system.status === "connected").length;
   const [filter, setFilter] = useState<Judgment | "all">("all");
   const [selected, setSelected] = useState<string>(INCIDENT.facilityId);
   const [notice, setNotice] = useState("");
@@ -203,12 +205,12 @@ export default function DashboardPage() {
         </section>
         <div className={styles.side}>
           <section className={styles.card}>
-            <header className={styles.bar}><h3>システム連携</h3><span className={styles.connections}><strong>{CONNECTED}</strong> / {INTEGRATIONS.length} 連携済</span></header>
+            <header className={styles.bar}><h3>システム連携</h3><span className={styles.connections}><strong>{connected}</strong> / {systems.length} 連携済</span></header>
             <div className={styles.integrations}>
-              <progress aria-label="システム連携済みの割合" value={CONNECTED} max={INTEGRATIONS.length} />
-              <p className={styles.integrationNote}>外壁・躯体など {INTEGRATIONS.length - CONNECTED} 系統が確認中・未連携</p>
+              <progress aria-label="システム連携済みの割合" value={connected} max={systems.length} />
+              {connected < systems.length ? <p className={styles.integrationNote}>{systems.length - connected} 系統が確認中・未連携</p> : null}
               <ul>
-                {INTEGRATIONS.map((system) => (
+                {systems.map((system) => (
                   <li key={system.name} data-status={system.status}>
                     <span>{system.name}</span>
                     <span className={styles.tag} data-kind={system.status === "connected" ? "usable" : system.status === "checking" ? "conditional" : "unusable"}>

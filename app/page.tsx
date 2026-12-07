@@ -6,7 +6,7 @@ export default function HomePage() {
     <div className="lp appMin">
       <header className="lpBar">
         <div className="brand">
-          <span className="brandMark">嶺</span>
+          <span className="brandMark" aria-hidden="true" />
           防災施設コンソール
         </div>
       </header>

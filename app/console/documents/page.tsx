@@ -70,6 +70,8 @@ export default function DocumentsPage() {
   const [selectedRef, setSelectedRef] = useState("");
   const [hoverRef, setHoverRef] = useState("");
   const root = useRef<HTMLElement>(null);
+  const exportMenu = useRef<HTMLDetailsElement>(null);
+  const mobileSheet = view === "inspection" ? "inspection" : "opening";
   const record = FACILITY_DOCUMENTS[facilityKey];
   const facility = FACILITY_NAMES[FACILITY_KEYS.indexOf(facilityKey)];
   const stamped = stamps[facilityKey];
@@ -117,6 +119,30 @@ export default function DocumentsPage() {
           <button type="button" className={styles.stampButton} aria-pressed={stamped} onClick={() => toggleStamp(facilityKey)}>
             <span aria-hidden="true">印</span>{stamped ? "確認押印済（高木）" : "高木（総務）として確認押印"}
           </button>
+        </div>
+        <details ref={exportMenu} className={styles.mobileExport} onKeyDown={(event) => {
+          if (event.key === "Escape" && event.currentTarget.open) {
+            event.currentTarget.open = false;
+            event.currentTarget.querySelector("summary")?.focus();
+          }
+        }}>
+          <summary aria-label="帳票の出力メニュー">…</summary>
+          <div>
+            {mobileSheet === "inspection" ? <button type="button" onClick={() => {
+              if (exportMenu.current) exportMenu.current.open = false;
+              downloadLedger(facility.name, record);
+            }}>CSV</button> : null}
+            {["PDF出力", "印刷"].map((label) => (
+              <button key={label} type="button" onClick={() => {
+                if (exportMenu.current) exportMenu.current.open = false;
+                print(mobileSheet);
+              }}>{label}</button>
+            ))}
+          </div>
+        </details>
+        <div className={`seg ${styles.mobileTabs}`} role="group" aria-label="帳票表示の切替">
+          <button type="button" aria-pressed={mobileSheet === "opening"} onClick={() => setView("opening")}>避難所開設の記録</button>
+          <button type="button" aria-pressed={mobileSheet === "inspection"} onClick={() => setView("inspection")}>施設点検記録簿</button>
         </div>
       </div>
       <div className={styles.scroll}>
@@ -192,19 +218,19 @@ export default function DocumentsPage() {
                 <div><dt>記録者</dt><dd>{record.recorder}</dd></div>
               </dl>
               <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="設備別点検記録">
-                <table className={styles.table}>
-                  <thead><tr><th scope="col">設備項目</th><th scope="col">状態</th><th scope="col">記録内容・特記事項</th><th scope="col">参照ID</th></tr></thead>
-                  <tbody>
+                <table className={styles.table} role="table">
+                  <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">設備項目</th><th scope="col" role="columnheader">状態</th><th scope="col" role="columnheader">記録内容・特記事項</th><th scope="col" role="columnheader">参照ID</th></tr></thead>
+                  <tbody role="rowgroup">
                     {record.inspections.map((row) => {
                       const linked = record.evidences.some((item) => item.refId === row.refId);
                       return (
-                        <tr key={row.item} data-danger={row.status === "action" || row.status === "expired"}
+                        <tr key={row.item} role="row" data-danger={row.status === "action" || row.status === "expired"}
                           data-lit={activeRef === row.refId}
                           onMouseEnter={() => { if (linked) setHoverRef(row.refId); }} onMouseLeave={() => setHoverRef("")}>
-                          <th scope="row">{row.item}</th>
-                          <td><span className={styles.tag} data-status={row.status}>{row.statusLabel}</span></td>
-                          <td>{row.note}</td>
-                          <td>{linked ? (
+                          <th scope="row" role="rowheader">{row.item}</th>
+                          <td role="cell"><span className={styles.tag} data-status={row.status}>{row.statusLabel}</span></td>
+                          <td role="cell">{row.note}</td>
+                          <td role="cell">{linked ? (
                             <button type="button" className={styles.tag} aria-label={`根拠 ${row.refId} を強調`}
                               aria-pressed={selectedRef === row.refId} onClick={() => selectReference(row.refId)}>{row.refId}</button>
                           ) : row.refId === "—" ? "—" : <span className={styles.tag}>{row.refId}</span>}</td>

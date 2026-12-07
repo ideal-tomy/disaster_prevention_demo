@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>防災施設コンソール - スマホ表示改善版</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      background-color: #E5E7EB;
+      color: #111827;
+      font-size: 13px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* 横スクロールバーを隠してスッキリさせる */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* モバイル枠内スクロールバー */
+    .phone-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .phone-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .phone-scroll::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 4px;
+    }
+    /* 同期アイコン回転 */
+    @keyframes spinSync {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-sync {
+      animation: spinSync 0.65s linear infinite;
+    }
+    /* 電子印影アニメーション */
+    @keyframes stampPop {
+      0% { transform: scale(1.35) rotate(-8deg); opacity: 0; }
+      70% { transform: scale(0.95) rotate(-4deg); opacity: 1; }
+      100% { transform: scale(1) rotate(-4deg); opacity: 1; }
+    }
+    .stamp-animate {
+      animation: stampPop 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start py-5 px-3 bg-[#E5E7EB]">
+
+  <!-- ==================== デモ用 画面切替スイッチャー（スマホ枠の外側） ==================== -->
+  <div class="w-full max-w-[440px] mb-3.5 flex flex-col items-center gap-2">
+    <div class="text-[12px] font-bold text-[#374151] tracking-tight">
+      スマホ表示（390×800）改善版プロトタイプ
+    </div>
+    <div id="demoSwitcher" class="w-full bg-white border border-[#D1D5DB] rounded-lg p-1 grid grid-cols-2 sm:grid-cols-4 gap-1 shadow-sm">
+      <button type="button" onclick="switchScreen('images')" id="sw-images" class="h-8 rounded-md text-[12px] font-bold transition-colors">① 画像確認</button>
+      <button type="button" onclick="switchScreen('incident')" id="sw-incident" class="h-8 rounded-md text-[12px] font-medium transition-colors">② インシデント</button>
+      <button type="button" onclick="switchScreen('documents')" id="sw-documents" class="h-8 rounded-md text-[12px] font-medium transition-colors">③ 書類</button>
+      <button type="button" onclick="switchScreen('integration')" id="sw-integration" class="h-8 rounded-md text-[12px] font-medium transition-colors">④ システム連携</button>
+    </div>
+  </div>
+
+  <!-- ==================== スマホ実機フレーム (390px × 800px) ==================== -->
+  <div class="relative w-full max-w-[390px] h-[800px] bg-[#F4F5F7] rounded-[30px] border-[6px] border-[#1F2937] shadow-2xl overflow-hidden flex flex-col shrink-0">
+
+    <!-- 1. スマホ内共通ヘッダー (高さ48px固定・サブタイトル非表示) -->
+    <header class="h-[48px] shrink-0 bg-white border-b border-[#D1D5DB] px-3 flex items-center justify-between z-20">
+      <div class="flex items-center gap-2 min-w-0">
+        <button type="button" onclick="toggleDrawer()" class="p-1.5 -ml-1 rounded text-[#374151] hover:bg-gray-100" aria-label="メニュー">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+        <div class="w-6 h-6 rounded bg-[#111827] text-white flex items-center justify-center font-bold text-[12px] shrink-0">
+          嶺
+        </div>
+        <span class="font-bold text-[14px] text-[#111827] tracking-tight truncate">防災施設コンソール</span>
+      </div>
+      <button type="button" onclick="showPhoneToast('AIアシスタントを開きます（デモ）')" class="h-7 px-2.5 rounded bg-[#111827] hover:bg-[#1F2937] text-white text-[11.5px] font-bold whitespace-nowrap shrink-0">
+        AI質問
+      </button>
+    </header>
+
+    <!-- 2. メインコンテンツ領域（各画面をここに描画） -->
+    <main id="phoneContent" class="flex-1 overflow-y-auto phone-scroll bg-[#F4F5F7] relative">
+      <!-- JSで選択中画面を描画 -->
+    </main>
+
+    <!-- 3. 下部固定フッターバー（インシデント・書類画面のみ表示） -->
+    <footer id="phoneFooter" class="hidden shrink-0 bg-white border-t border-[#D1D5DB] px-3 py-2.5 z-20 shadow-[0_-2px_6px_rgba(0,0,0,0.04)]">
+      <!-- JSで描画 -->
+    </footer>
+
+    <!-- スマホ枠内：ドロワーメニュー -->
+    <div id="phoneDrawerOverlay" onclick="toggleDrawer()" class="hidden absolute inset-0 bg-black/40 z-30"></div>
+    <aside id="phoneDrawer" class="hidden absolute top-[48px] bottom-0 left-0 w-[220px] bg-white border-r border-[#D1D5DB] z-40 flex flex-col justify-between">
+      <nav class="p-2.5 space-y-1 text-[13px]">
+        <button type="button" onclick="toggleDrawer(); showPhoneToast('統合ダッシュボード（デモ）')" class="w-full text-left px-3 py-2 rounded text-[#374151] hover:bg-[#F3F4F6] font-medium">統合ダッシュボード</button>
+        <button type="button" onclick="toggleDrawer(); showPhoneToast('施設一覧（デモ）')" class="w-full text-left px-3 py-2 rounded text-[#374151] hover:bg-[#F3F4F6] font-medium">施設一覧</button>
+        <button type="button" onclick="toggleDrawer(); switchScreen('incident')" class="w-full text-left px-3 py-2 rounded text-[#111827] hover:bg-[#F3F4F6] font-semibold flex justify-between items-center">
+          <span>インシデント</span>
+          <span class="px-1.5 py-0.2 rounded-full text-[10.5px] font-bold bg-[#FEF3C7] text-[#9A3412] border border-[#F59E0B]">1</span>
+        </button>
+        <button type="button" onclick="toggleDrawer(); switchScreen('images')" class="w-full text-left px-3 py-2 rounded text-[#111827] hover:bg-[#F3F4F6] font-semibold flex justify-between items-center">
+          <span>画像確認</span>
+          <span class="px-1.5 py-0.2 rounded-full text-[10.5px] font-bold bg-[#FEF3C7] text-[#9A3412] border border-[#F59E0B]">2</span>
+        </button>
+        <button type="button" onclick="toggleDrawer(); switchScreen('documents')" class="w-full text-left px-3 py-2 rounded text-[#111827] hover:bg-[#F3F4F6] font-semibold">書類</button>
+        <button type="button" onclick="toggleDrawer(); switchScreen('integration')" class="w-full text-left px-3 py-2 rounded text-[#111827] hover:bg-[#F3F4F6] font-semibold">システム連携</button>
+      </nav>
+      <div class="p-3 border-t border-[#E5E7EB] text-[11px] text-[#6B7280]">
+        <div class="font-bold text-[#111827]">翠嶺市 防災危機管理課</div>
+        <div>担当：高木（総務）</div>
+      </div>
+    </aside>
+
+    <!-- スマホ枠内：画像拡大モーダル -->
+    <div id="phoneZoomModal" class="hidden absolute inset-0 bg-black/75 z-50 flex items-center justify-center p-3">
+      <div class="w-full bg-white rounded-lg border border-[#D1D5DB] overflow-hidden shadow-xl">
+        <div class="px-3 py-2 bg-[#F9FAFB] border-b border-[#D1D5DB] flex items-center justify-between">
+          <span id="zoomModalTitle" class="text-[12.5px] font-bold text-[#111827] truncate"></span>
+          <button type="button" onclick="closeZoom()" class="p-1 text-[#374151] hover:bg-gray-200 rounded" aria-label="閉じる">✕</button>
+        </div>
+        <div id="zoomModalBody" class="aspect-video bg-[#111827]"></div>
+        <div id="zoomModalMeta" class="px-3 py-2 text-[11.5px] text-[#374151] bg-white border-t border-[#E5E7EB]"></div>
+      </div>
+    </div>
+
+    <!-- スマホ枠内：簡易トースト -->
+    <div id="phoneToast" class="pointer-events-none opacity-0 transition-opacity duration-200 absolute bottom-16 left-3 right-3 bg-[#111827] text-white px-3 py-2 rounded-md text-[11.5px] font-medium text-center shadow-lg z-50">
+    </div>
+  </div>
+
+  <script>
+    // ==================== 共通SVGイラスト（外部画像不要） ====================
+    function getMiniSvg(type) {
+      if (type === 'exit') {
+        return `
+          <svg viewBox="0 0 400 225" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg">
+            <rect width="400" height="225" fill="#94A3B8"/>
+            <rect width="400" height="36" fill="#475569"/>
+            <rect y="160" width="400" height="65" fill="#64748B"/>
+            <rect x="105" y="54" width="120" height="106" fill="#CBD5E1" stroke="#475569" stroke-width="2"/>
+            <rect x="142" y="34" width="46" height="16" rx="2" fill="#15803D"/>
+            <text x="150" y="45" fill="#FFFFFF" font-size="9" font-weight="700">非常口</text>
+            <!-- 長机・青コンテナ -->
+            <rect x="96" y="106" width="76" height="52" fill="#A8A29E" stroke="#44403C" stroke-width="1.5"/>
+            <rect x="104" y="100" width="76" height="52" fill="#D6D3D1" stroke="#44403C" stroke-width="1.5"/>
+            <rect x="190" y="114" width="52" height="44" fill="#2563EB" stroke="#1E3A8A" stroke-width="1.5"/>
+            <!-- 赤バウンディングボックス -->
+            <rect x="88" y="94" width="162" height="70" fill="#DC2626" fill-opacity="0.14" stroke="#EF4444" stroke-width="2"/>
+            <rect x="88" y="78" width="110" height="16" fill="#DC2626"/>
+            <text x="93" y="89" fill="#FFFFFF" font-size="9.5" font-weight="700">非常口前 備品 91%</text>
+          </svg>
+        `;
+      }
+      if (type === 'van') {
+        return `
+          <svg viewBox="0 0 400 225" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg">
+            <rect width="400" height="108" fill="#475569"/>
+            <rect y="108" width="400" height="117" fill="#334155"/>
+            <polygon points="0,24 290,42 290,132 0,152" fill="#CBD5E1"/>
+            <polygon points="94,68 208,74 208,132 94,142" fill="#475569"/>
+            <!-- 白バン -->
+            <path d="M138,118 L156,94 L250,92 L264,128 L264,148 L134,148 Z" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.5"/>
+            <rect x="188" y="98" width="32" height="18" fill="#334155"/>
+            <circle cx="164" cy="148" r="12" fill="#0F172A"/>
+            <circle cx="238" cy="148" r="12" fill="#0F172A"/>
+            <!-- 青バウンディングボックス -->
+            <rect x="128" y="86" width="144" height="74" fill="#2563EB" fill-opacity="0.14" stroke="#3B82F6" stroke-width="2"/>
+            <rect x="128" y="70" width="96" height="16" fill="#2563EB"/>
+            <text x="133" y="81" fill="#FFFFFF" font-size="9.5" font-weight="700">車両 白バン 94%</text>
+          </svg>
+        `;
+      }
+      if (type === 'people') {
+        return `
+          <svg viewBox="0 0 400 225" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg">
+            <rect width="400" height="112" fill="#64748B"/>
+            <rect y="112" width="400" height="113" fill="#334155"/>
+            <path d="M85,60 Q200,22 315,60 L315,130 L85,130 Z" fill="#CBD5E1"/>
+            <rect x="75" y="90" width="140" height="44" fill="#1E293B"/>
+            <!-- 人物8名 -->
+            <g fill="#0F172A">
+              <circle cx="96" cy="112" r="4"/><rect x="93" y="116" width="6" height="16"/>
+              <circle cx="112" cy="112" r="4"/><rect x="109" y="116" width="6" height="16"/>
+              <circle cx="128" cy="112" r="4"/><rect x="125" y="116" width="6" height="16"/>
+              <circle cx="144" cy="112" r="4"/><rect x="141" y="116" width="6" height="16"/>
+              <circle cx="164" cy="112" r="4"/><rect x="161" y="116" width="6" height="16"/>
+              <circle cx="180" cy="112" r="4"/><rect x="177" y="116" width="6" height="16"/>
+              <circle cx="196" cy="112" r="4"/><rect x="193" y="116" width="6" height="16"/>
+            </g>
+            <rect x="82" y="98" width="128" height="40" fill="#2563EB" fill-opacity="0.14" stroke="#3B82F6" stroke-width="2"/>
+            <rect x="82" y="82" width="64" height="16" fill="#2563EB"/>
+            <text x="88" y="93" fill="#FFFFFF" font-size="9.5" font-weight="700">人物 8名</text>
+          </svg>
+        `;
+      }
+      // 非常用発電機
+      return `
+        <svg viewBox="0 0 400 225" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg">
+          <rect width="400" height="225" fill="#475569"/>
+          <rect y="160" width="400" height="65" fill="#334155"/>
+          <!-- 発電機本体 -->
+          <rect x="85" y="68" width="230" height="96" rx="4" fill="#CBD5E1" stroke="#1E293B" stroke-width="2"/>
+          <rect x="105" y="84" width="84" height="46" fill="#334155"/>
+          <rect x="206" y="84" width="90" height="64" fill="#94A3B8" stroke="#475569"/>
+          <!-- 点検期限シール（赤） -->
+          <rect x="216" y="94" width="70" height="26" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.5"/>
+          <text x="221" y="110" fill="#991B1B" font-size="9" font-weight="700">期限 26/08/28</text>
+          <!-- アンバー枠 -->
+          <rect x="208" y="88" width="86" height="38" fill="#D97706" fill-opacity="0.16" stroke="#F59E0B" stroke-width="2"/>
+          <rect x="208" y="72" width="94" height="16" fill="#D97706"/>
+          <text x="213" y="83" fill="#FFFFFF" font-size="9.5" font-weight="700">点検期限切れ</text>
+        </svg>
+      `;
+    }
+
+    // ==================== 状態管理 ====================
+    let activeScreen = 'images'; // 'images' | 'incident' | 'documents' | 'integration'
+
+    // ① 画像確認データ
+    let imgFilterOpen = false;
+    let imgStatusFilter = 'all';
+    let imgFacilityFilter = 'all';
+    let imgSearchQuery = '';
+    const imgItems = [
+      {
+        id: 'IMG-1', facility: '翠嶺市総合体育館', location: '非常口前の備品',
+        status: 'action_required', detect: '非常口前の障害物（91%）', code: 'K-F4',
+        time: '2026/09/09 10:24', svg: 'exit'
+      },
+      {
+        id: 'IMG-2', facility: '翠嶺市総合体育館', location: '東側搬入口',
+        status: 'unreviewed', detect: '車両 白バン（94%）', code: 'K-D3',
+        time: '2026/09/12 14:08', svg: 'van'
+      },
+      {
+        id: 'IMG-3', facility: '東公民館', location: '非常用発電機室',
+        status: 'unreviewed', detect: '点検期限ラベル超過', code: 'K-G3',
+        time: '2026/09/12 13:50', svg: 'gen'
+      }
+    ];
+
+    // ② インシデントデータ
+    let incCamIdx = 0;
+    let incConfirmed = false;
+    const incCams = [
+      { label: '14:08 搬入口', cam: 'CAM-総合-E01', text: '白バンが搬入口をふさいでいる', svg: 'van' },
+      { label: '14:21 入口8名', cam: 'CAM-総合-N02', text: '開設前に8名が入口で待機', svg: 'people' },
+      { label: '14:36 非常口', cam: 'CAM-総合-W03', text: '非常口前に備品が残存（K-F4）', svg: 'exit' }
+    ];
+    const incActions = [
+      { id: 1, text: '受付予定と入口の待機者8名を照合する', done: false },
+      { id: 2, text: '東側搬入口の車両移動を体育施設係へ確認', done: false },
+      { id: 3, text: '非常口前の備品を撤去する（9/9未了）', done: false },
+      { id: 4, text: '今夜の電源を北中学校体育館へ代替検討', done: false }
+    ];
+
+    // ③ 書類データ
+    let docFacility = 'gym'; // 'gym' | 'north'
+    let docTab = 'opening';  // 'opening' | 'inspection'
+    let docMenuOpen = false;
+    const docStamped = { gym: false, north: true };
+
+    // ④ システム連携データ
+    let sysFilter = 'all';
+    let sysExpandedId = 'outer-wall';
+    let sysLastCheck = '14:52';
+    const sysList = [
+      { id: 'outer-wall', name: '外壁・躯体', method: '紙台帳（未接続）', status: 'unchecked', memo: '紙のまま。桜小・東公民館のみ手入力', detail: '法定点検結果が建築課の紙ファイル管理のため未接続。2/22施設のみ手入力反映。' },
+      { id: 'generator', name: '非常用発電機', method: '業者紙PDF', status: 'checking', memo: '試験の値が項目としてそろっていない', detail: '業者PDFは受領済みだが書式が不統一。14/22施設のみ期限抽出済み。' },
+      { id: 'camera', name: '固定カメラの静止画', method: 'RTSP抽出', status: 'checking', memo: '総合体育館3台のみ。公民館・学校は未接続', detail: '総合体育館の3台はAI検知稼働中。他21施設は回線開通待ち。' },
+      { id: 'facility', name: '施設台帳', method: 'CSV自動連携', status: 'connected', memo: '22施設の名前と種別（毎朝06:00同期）', detail: '庁内基幹サーバーから全22施設の名称・定員を自動取得済み。' },
+      { id: 'stock', name: '備蓄台帳', method: 'Excel取込', status: 'connected', memo: '日数。記録がない3施設は空欄', detail: '19/22施設の備蓄日数・期限を取込済み。' },
+      { id: 'fire', name: '消防設備の点検紙', method: 'OCR＋確認', status: 'connected', memo: '期限と位置の指摘（21/22施設）', detail: 'OCR抽出と職員確認により指摘事項を一覧へ自動反映。' },
+      { id: 'log', name: '点検記録の転記', method: 'フォルダ監視', status: 'connected', memo: '高木がファイルした日付を自動取得', detail: '共有フォルダの格納日時とPDFリンクを20/22施設で同期。' },
+      { id: 'water', name: '受水槽・給水', method: 'API連携', status: 'connected', memo: '水位と残留塩素・断水有無（15分間隔）', detail: '水道局監視システムとAPI接続済み。全22施設リアルタイム監視中。' }
+    ];
+
+    // ==================== 画面切替メイン ====================
+    function switchScreen(screen) {
+      activeScreen = screen;
+      docMenuOpen = false;
+
+      // 上部デモスイッチャーのアクティブ状態更新
+      ['images', 'incident', 'documents', 'integration'].forEach(k => {
+        const btn = document.getElementById(`sw-${k}`);
+        if (k === screen) {
+          btn.className = 'h-8 rounded-md text-[12px] font-bold bg-[#111827] text-white transition-colors';
+        } else {
+          btn.className = 'h-8 rounded-md text-[12px] font-medium text-[#374151] hover:bg-[#F3F4F6] transition-colors';
+        }
+      });
+
+      const content = document.getElementById('phoneContent');
+      content.scrollTop = 0;
+
+      if (screen === 'images') renderImagesScreen();
+      if (screen === 'incident') renderIncidentScreen();
+      if (screen === 'documents') renderDocumentsScreen();
+      if (screen === 'integration') renderIntegrationScreen();
+    }
+
+    // ==================== ① 画像確認画面 ====================
+    function renderImagesScreen() {
+      const footer = document.getElementById('phoneFooter');
+      footer.classList.add('hidden');
+
+      const counts = {
+        all: imgItems.length,
+        unreviewed: imgItems.filter(i => i.status === 'unreviewed').length,
+        action_required: imgItems.filter(i => i.status === 'action_required').length,
+        ok: imgItems.filter(i => i.status === 'ok').length
+      };
+
+      const filtered = imgItems.filter(i => {
+        if (imgStatusFilter !== 'all' && i.status !== imgStatusFilter) return false;
+        if (imgFacilityFilter !== 'all' && i.facility !== imgFacilityFilter) return false;
+        if (imgSearchQuery) {
+          const t = `${i.facility} ${i.location} ${i.detect} ${i.code}`.toLowerCase();
+          if (!t.includes(imgSearchQuery.toLowerCase())) return false;
+        }
+        return true;
+      });
+
+      const chips = [
+        { id: 'all', label: 'すべて', count: counts.all },
+        { id: 'unreviewed', label: '未入力', count: counts.unreviewed },
+        { id: 'action_required', label: '対応が必要', count: counts.action_required },
+        { id: 'ok', label: '問題なし', count: counts.ok }
+      ];
+
+      const badgeHtml = (st) => {
+        if (st === 'action_required') return `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#DC2626] text-white shadow-sm">対応が必要</span>`;
+        if (st === 'ok') return `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#16A34A] text-white shadow-sm">問題なし</span>`;
+        return `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#D97706] text-white shadow-sm">未入力</span>`;
+      };
+
+      document.getElementById('phoneContent').innerHTML = `
+        <div class="p-3 space-y-2.5">
+          <!-- タイトル行：左にタイトル＋件数、右に「絞り込み」トグル1つ -->
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-baseline gap-2">
+              <h1 class="text-[16px] font-bold text-[#111827]">画像確認</h1>
+              <span class="text-[12px] text-[#6B7280] tabular-nums">${filtered.length} / ${imgItems.length}件</span>
+            </div>
+            <button
+              type="button"
+              onclick="toggleImgFilter()"
+              class="h-8 px-2.5 rounded border text-[12px] font-semibold inline-flex items-center gap-1 transition-colors ${imgFilterOpen ? 'bg-[#111827] text-white border-[#111827]' : 'bg-white text-[#374151] border-[#9CA3AF]'}"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+              </svg>
+              <span>絞り込み</span>
+            </button>
+          </div>
+
+          <!-- 折りたたみ絞り込みパネル（初期非表示） -->
+          <div class="${imgFilterOpen ? 'block' : 'hidden'} bg-white border border-[#D1D5DB] rounded-md p-2.5 space-y-2">
+            <select onchange="imgFacilityFilter=this.value; renderImagesScreen()" class="w-full h-8 px-2 rounded border border-[#9CA3AF] text-[12px] bg-white text-[#111827]">
+              <option value="all" ${imgFacilityFilter === 'all' ? 'selected' : ''}>すべての施設</option>
+              <option value="翠嶺市総合体育館" ${imgFacilityFilter === '翠嶺市総合体育館' ? 'selected' : ''}>翠嶺市総合体育館</option>
+              <option value="東公民館" ${imgFacilityFilter === '東公民館' ? 'selected' : ''}>東公民館</option>
+            </select>
+            <input
+              type="text"
+              value="${imgSearchQuery}"
+              oninput="imgSearchQuery=this.value; renderImagesScreen()"
+              placeholder="場所・検知内容・コードで検索"
+              class="w-full h-8 px-2.5 rounded border border-[#9CA3AF] text-[12px] text-[#111827] placeholder-[#6B7280]"
+            />
+          </div>
+
+          <!-- ステータスチップ：必ず1行横スクロール（折り返し禁止） -->
+          <div class="flex flex-nowrap overflow-x-auto no-scrollbar gap-1.5 pb-0.5">
+            ${chips.map(c => {
+              const active = imgStatusFilter === c.id;
+              return `
+                <button
+                  type="button"
+                  onclick="imgStatusFilter='${c.id}'; renderImagesScreen()"
+                  class="shrink-0 h-7 px-2.5 rounded-full border text-[12px] whitespace-nowrap tabular-nums transition-colors ${active ? 'bg-[#111827] text-white border-[#111827] font-bold' : 'bg-white text-[#374151] border-[#D1D5DB] font-medium'}"
+                >
+                  ${c.label} ${c.count}
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- 画像カード一覧（ファーストビューで即1枚目が見える） -->
+          <div class="space-y-3 pb-2">
+            ${filtered.length === 0 ? `<div class="bg-white border border-[#D1D5DB] rounded-md p-6 text-center text-[12px] text-[#6B7280]">該当する画像はありません</div>` : ''}
+            ${filtered.map(item => `
+              <article class="bg-white border border-[#D1D5DB] rounded-md overflow-hidden">
+                <div class="relative aspect-video bg-[#111827]" onclick="openZoom('${item.id}')">
+                  ${getMiniSvg(item.svg)}
+                  <div class="absolute top-2 left-2">${badgeHtml(item.status)}</div>
+                  <button type="button" onclick="event.stopPropagation(); openZoom('${item.id}')" class="absolute top-2 right-2 h-6 px-2 rounded bg-black/75 text-white text-[11px] font-medium border border-white/20">
+                    拡大
+                  </button>
+                </div>
+                <div class="p-3 space-y-1.5">
+                  <div class="font-bold text-[14px] text-[#111827]">${item.facility}　${item.location}</div>
+                  <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span class="px-1.5 py-0.5 rounded bg-[#F3F4F6] border border-[#D1D5DB] font-semibold text-[#111827]">${item.detect}</span>
+                    <span class="px-1.5 py-0.5 rounded bg-[#EFF6FF] border border-[#BFDBFE] font-semibold text-[#1E40AF] tabular-nums">${item.code}</span>
+                    <span class="text-[#6B7280] tabular-nums ml-auto">${item.time}</span>
+                  </div>
+                </div>
+                <!-- 下部2分割判定ボタン -->
+                <div class="grid grid-cols-2 gap-2 p-2.5 pt-0">
+                  <button
+                    type="button"
+                    onclick="setImgStatus('${item.id}', 'action_required')"
+                    class="h-9 rounded border text-[12.5px] font-bold transition-colors ${item.status === 'action_required' ? 'bg-[#DC2626] text-white border-[#B91C1C]' : 'bg-white text-[#374151] border-[#D1D5DB]'}"
+                  >
+                    対応が必要
+                  </button>
+                  <button
+                    type="button"
+                    onclick="setImgStatus('${item.id}', 'ok')"
+                    class="h-9 rounded border text-[12.5px] font-bold transition-colors ${item.status === 'ok' ? 'bg-[#16A34A] text-white border-[#15803D]' : 'bg-white text-[#374151] border-[#D1D5DB]'}"
+                  >
+                    問題なし
+                  </button>
+                </div>
+              </article>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleImgFilter() {
+      imgFilterOpen = !imgFilterOpen;
+      renderImagesScreen();
+    }
+
+    function setImgStatus(id, st) {
+      const item = imgItems.find(i => i.id === id);
+      if (!item) return;
+      item.status = st;
+      renderImagesScreen();
+      showPhoneToast(st === 'action_required' ? '「対応が必要」に更新しました' : '「問題なし」に更新しました');
+    }
+
+    // ==================== ② インシデント画面 ====================
+    function renderIncidentScreen() {
+      const cam = incCams[incCamIdx];
+      const doneCount = incActions.filter(a => a.done).length;
+
+      document.getElementById('phoneContent').innerHTML = `
+        <div class="p-3 space-y-2.5 pb-4">
+          <!-- 上部ヘッダーカード：ボタンを一切置かず結論だけに絞る -->
+          <section class="bg-white border border-[#D1D5DB] border-l-4 border-l-[#D97706] rounded-md p-3 space-y-1.5">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="px-1.5 py-0.5 rounded bg-[#111827] text-white text-[10.5px] font-bold tabular-nums">INC-20260912-007</span>
+              <span class="px-2 py-0.5 rounded text-[10.5px] font-bold border ${incConfirmed ? 'bg-[#DCFCE7] text-[#166534] border-[#86EFAC]' : 'bg-[#FEF3C7] text-[#92400E] border-[#F59E0B]'}">
+                ${incConfirmed ? '確認済：条件付きで使える' : '条件付きで使える'}
+              </span>
+              <span class="px-1.5 py-0.5 rounded bg-[#F3E8FF] text-[#6B21A8] border border-[#D8B4FE] text-[10.5px] font-bold tabular-nums">関連付け 81%</span>
+            </div>
+            <h1 class="text-[14px] font-bold text-[#111827] leading-snug">
+              翠嶺市総合体育館：搬入口の車両・非常口備品・発電機期限切れ
+            </h1>
+          </section>
+
+          <!-- 監視カメラビューア（3タブ切替） -->
+          <section class="bg-white border border-[#D1D5DB] rounded-md overflow-hidden">
+            <div class="grid grid-cols-3 border-b border-[#D1D5DB] bg-[#F9FAFB] text-[11px] tabular-nums">
+              ${incCams.map((c, idx) => `
+                <button
+                  type="button"
+                  onclick="incCamIdx=${idx}; renderIncidentScreen()"
+                  class="py-2 px-1 text-center font-bold border-b-2 transition-colors ${idx === incCamIdx ? 'border-[#2563EB] text-[#1D4ED8] bg-white' : 'border-transparent text-[#6B7280]'}"
+                >
+                  ${c.label}
+                </button>
+              `).join('')}
+            </div>
+            <div class="aspect-video bg-[#111827]">
+              ${getMiniSvg(cam.svg)}
+            </div>
+            <div class="px-3 py-2 flex items-center justify-between gap-2 bg-[#F9FAFB] border-t border-[#E5E7EB]">
+              <span class="text-[12px] font-bold text-[#111827] truncate">${cam.text}</span>
+              <span class="text-[10.5px] text-[#6B7280] tabular-nums shrink-0">${cam.cam}</span>
+            </div>
+          </section>
+
+          <!-- 推奨アクションチェックリスト -->
+          <section class="bg-white border border-[#D1D5DB] rounded-md overflow-hidden">
+            <div class="px-3 py-2 bg-[#F9FAFB] border-b border-[#D1D5DB] flex items-center justify-between">
+              <h2 class="text-[12.5px] font-bold text-[#374151]">推奨アクション</h2>
+              <span class="text-[11px] font-bold text-[#111827] tabular-nums">${doneCount} / ${incActions.length} 完了</span>
+            </div>
+            <div class="divide-y divide-[#E5E7EB]">
+              ${incActions.map((act, idx) => `
+                <label class="px-3 py-2.5 flex items-start gap-2.5 cursor-pointer ${act.done ? 'bg-[#F9FAFB]' : 'bg-white'}">
+                  <input type="checkbox" ${act.done ? 'checked' : ''} onchange="toggleIncAction(${act.id})" class="mt-0.5 w-4 h-4 rounded border-[#9CA3AF] text-[#2563EB] shrink-0"/>
+                  <span class="text-[12.5px] leading-snug ${act.done ? 'line-through text-[#6B7280]' : 'text-[#111827] font-medium'}">${idx + 1}. ${act.text}</span>
+                </label>
+              `).join('')}
+            </div>
+          </section>
+        </div>
+      `;
+
+      // 下部固定フッター表示
+      const footer = document.getElementById('phoneFooter');
+      footer.classList.remove('hidden');
+      footer.innerHTML = `
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="switchScreen('documents')" class="h-10 rounded-md border border-[#9CA3AF] bg-white hover:bg-[#F3F4F6] text-[12.5px] font-bold text-[#111827]">
+            開設下書き
+          </button>
+          <button type="button" onclick="toggleIncConfirm()" class="h-10 rounded-md text-[12.5px] font-bold transition-colors ${incConfirmed ? 'bg-[#DCFCE7] text-[#166534] border border-[#16A34A]' : 'bg-[#111827] text-white'}">
+            ${incConfirmed ? '確認済み（解除）' : '確認済みにする'}
+          </button>
+        </div>
+      `;
+    }
+
+    function toggleIncAction(id) {
+      const a = incActions.find(x => x.id === id);
+      if (a) a.done = !a.done;
+      renderIncidentScreen();
+    }
+
+    function toggleIncConfirm() {
+      incConfirmed = !incConfirmed;
+      renderIncidentScreen();
+      showPhoneToast(incConfirmed ? 'インシデントを「確認済み」にしました' : '「未確認」に戻しました');
+    }
+
+    // ==================== ③ 書類画面 ====================
+    function renderDocumentsScreen() {
+      const isGym = docFacility === 'gym';
+      const isStamped = docStamped[docFacility];
+
+      const openingHtml = `
+        <article class="bg-white border border-[#D1D5DB] rounded-md p-3.5 space-y-3">
+          <div class="flex items-start justify-between border-b border-[#E5E7EB] pb-2">
+            <div>
+              <div class="text-[11px] font-bold text-[#6B7280]">翠嶺市 防災危機管理課</div>
+              <div class="text-[15px] font-bold text-[#111827]">${isGym ? '翠嶺市総合体育館' : '北公民館'}</div>
+            </div>
+            <span class="text-[11px] text-[#6B7280] tabular-nums">2026/09/12 14:52</span>
+          </div>
+
+          <!-- 判定ハイライトボックス -->
+          <div class="p-3 rounded-md border ${isGym ? 'bg-[#FFFBEB] border-[#F59E0B]' : 'bg-[#F0FDF4] border-[#22C55E]'}">
+            <span class="inline-block px-2 py-0.5 rounded text-[12px] font-bold text-white ${isGym ? 'bg-[#D97706]' : 'bg-[#15803D]'}">
+              ${isGym ? '判定：条件付きで使える' : '判定：そのまま使える'}
+            </span>
+            <div class="mt-2 text-[11px] font-bold ${isGym ? 'text-[#92400E]' : 'text-[#166534]'}">
+              ${isGym ? 'いまの条件（解消が必要な項目）' : '確認事項（支障なし）'}
+            </div>
+            <ul class="mt-1 space-y-1 text-[12.5px] font-medium text-[#111827]">
+              ${isGym
+                ? `<li>□ 東側搬入口の車両をどかす</li><li>□ 西側非常口前の備品をどかす</li><li>□ 夜間電源は未確認（代替検討）</li>`
+                : `<li>✓ 全5設備項目の定期点検が有効期限内</li><li>✓ 正面入口の滞水疑いは現地確認済み</li>`
+              }
+            </ul>
+          </div>
+
+          <!-- 根拠リスト -->
+          <div class="space-y-1.5">
+            <div class="text-[11.5px] font-bold text-[#374151]">判定の根拠</div>
+            <div class="border border-[#D1D5DB] rounded divide-y divide-[#E5E7EB] text-[11.5px]">
+              ${isGym ? `
+                <div class="p-2 flex justify-between gap-2"><span>1. 発電機 次回点検 2026/08/28</span><span class="font-bold text-[#6B7280] tabular-nums">K-G3</span></div>
+                <div class="p-2 flex justify-between gap-2"><span>2. 非常口前の備品（対応が必要）</span><span class="font-bold text-[#6B7280] tabular-nums">K-F4</span></div>
+                <div class="p-2 flex justify-between gap-2"><span>3. 14:08 抽出静止画 白バン</span><span class="font-bold text-[#6B7280] tabular-nums">E01</span></div>
+              ` : `
+                <div class="p-2 flex justify-between gap-2"><span>1. 定期点検 異常なし（2026/08/20）</span><span class="font-bold text-[#6B7280] tabular-nums">K-N1</span></div>
+                <div class="p-2 flex justify-between gap-2"><span>2. 画像確認 問題なし（佐藤）</span><span class="font-bold text-[#6B7280] tabular-nums">K-E2</span></div>
+              `}
+            </div>
+          </div>
+
+          <!-- 確認印欄 -->
+          <div class="grid grid-cols-3 border border-[#9CA3AF] rounded overflow-hidden divide-x divide-[#9CA3AF] text-center">
+            <div class="p-2 bg-[#F9FAFB]">
+              <div class="text-[10px] font-bold text-[#374151]">起案</div>
+              <div class="mt-2 text-[10.5px] text-[#6B7280]">自動生成済</div>
+            </div>
+            <div class="p-2 bg-white flex flex-col items-center justify-center min-h-[64px]">
+              <div class="text-[10px] font-bold text-[#111827] mb-1">確認者（総務）</div>
+              ${isStamped
+                ? `<div class="w-9 h-9 rounded-full border-2 border-[#DC2626] text-[#DC2626] flex flex-col items-center justify-center leading-none stamp-animate"><span class="text-[10px] font-bold">高木</span><span class="text-[7px] tabular-nums">9.12</span></div>`
+                : `<span class="text-[10.5px] text-[#6B7280]">未押印</span>`
+              }
+            </div>
+            <div class="p-2 bg-[#F9FAFB]">
+              <div class="text-[10px] font-bold text-[#374151]">決裁</div>
+              <div class="mt-2 text-[10.5px] text-[#6B7280]">未決裁</div>
+            </div>
+          </div>
+        </article>
+      `;
+
+      const inspectionHtml = `
+        <article class="bg-white border border-[#D1D5DB] rounded-md overflow-hidden">
+          <div class="px-3 py-2 bg-[#F9FAFB] border-b border-[#D1D5DB] flex justify-between text-[12px]">
+            <span class="font-bold text-[#111827]">${isGym ? '翠嶺市総合体育館' : '北公民館'} 点検記録簿</span>
+            <span class="text-[#6B7280] tabular-nums">${isGym ? '2026/03/18' : '2026/08/20'}</span>
+          </div>
+          <div class="divide-y divide-[#E5E7EB] text-[12px]">
+            ${(isGym ? [
+              { k: '消防設備', st: '要対応', cls: 'bg-[#FEE2E2] text-[#991B1B]', note: '非常口前の備品あり（K-F4）' },
+              { k: '非常用発電機', st: '期限切れ', cls: 'bg-[#FEE2E2] text-[#991B1B]', note: '次回点検 2026/08/28（K-G3）' },
+              { k: '受水槽', st: '正常', cls: 'bg-[#DCFCE7] text-[#166534]', note: '水位正常・断水記録なし' },
+              { k: '外壁', st: '未記録', cls: 'bg-[#F3F4F6] text-[#374151]', note: '記録なし' }
+            ] : [
+              { k: '消防設備', st: '正常', cls: 'bg-[#DCFCE7] text-[#166534]', note: '異常なし（K-N1）' },
+              { k: '非常用発電機', st: '正常', cls: 'bg-[#DCFCE7] text-[#166534]', note: '試運転良好・燃料90%' },
+              { k: '受水槽', st: '正常', cls: 'bg-[#DCFCE7] text-[#166534]', note: '水位・水質基準値内' },
+              { k: '外壁', st: '正常', cls: 'bg-[#DCFCE7] text-[#166534]', note: '目視異常なし' }
+            ]).map(r => `
+              <div class="p-2.5 flex items-start justify-between gap-2">
+                <div>
+                  <div class="font-bold text-[#111827]">${r.k}</div>
+                  <div class="text-[11.5px] text-[#374151]">${r.note}</div>
+                </div>
+                <span class="px-2 py-0.5 rounded text-[10.5px] font-bold whitespace-nowrap ${r.cls}">${r.st}</span>
+              </div>
+            `).join('')}
+          </div>
+        </article>
+      `;
+
+      document.getElementById('phoneContent').innerHTML = `
+        <div class="p-3 space-y-2.5 pb-4">
+          <!-- タイトル行：左「書類」、中央施設セレクト、右端「…」メニュー -->
+          <div class="flex items-center justify-between gap-2 relative">
+            <h1 class="text-[16px] font-bold text-[#111827] shrink-0">書類</h1>
+            <select onchange="docFacility=this.value; renderDocumentsScreen()" class="flex-1 h-8 px-2 rounded border border-[#9CA3AF] bg-white text-[12px] font-bold text-[#111827]">
+              <option value="gym" ${isGym ? 'selected' : ''}>翠嶺市総合体育館</option>
+              <option value="north" ${!isGym ? 'selected' : ''}>北公民館</option>
+            </select>
+            <button type="button" onclick="docMenuOpen=!docMenuOpen; renderDocumentsScreen()" class="w-8 h-8 rounded border border-[#9CA3AF] bg-white text-[#111827] font-bold flex items-center justify-center shrink-0" aria-label="その他メニュー">
+              …
+            </button>
+            <!-- 「…」ドロップダウン -->
+            <div class="${docMenuOpen ? 'block' : 'hidden'} absolute right-0 top-9 w-32 bg-white border border-[#D1D5DB] rounded-md shadow-lg z-30 py-1 text-[12px]">
+              <button type="button" onclick="docMenuOpen=false; renderDocumentsScreen(); showPhoneToast('PDFを出力しました（デモ）')" class="w-full text-left px-3 py-1.5 hover:bg-[#F3F4F6] font-medium text-[#111827]">PDF出力</button>
+              <button type="button" onclick="docMenuOpen=false; renderDocumentsScreen(); showPhoneToast('印刷プレビューを開きます（デモ）')" class="w-full text-left px-3 py-1.5 hover:bg-[#F3F4F6] font-medium text-[#111827]">印刷</button>
+            </div>
+          </div>
+
+          <!-- 2択セグメントタブ（PC用の「2帳票並列」はスマホで非表示） -->
+          <div class="grid grid-cols-2 bg-[#E5E7EB] p-0.5 rounded-md text-[12px]">
+            <button type="button" onclick="docTab='opening'; renderDocumentsScreen()" class="h-8 rounded font-bold transition-colors ${docTab === 'opening' ? 'bg-white text-[#111827] shadow-sm' : 'text-[#374151]'}">
+              避難所開設の記録
+            </button>
+            <button type="button" onclick="docTab='inspection'; renderDocumentsScreen()" class="h-8 rounded font-bold transition-colors ${docTab === 'inspection' ? 'bg-white text-[#111827] shadow-sm' : 'text-[#374151]'}">
+              施設点検記録簿
+            </button>
+          </div>
+
+          <!-- 帳票本体 -->
+          ${docTab === 'opening' ? openingHtml : inspectionHtml}
+        </div>
+      `;
+
+      // 下部固定フッター：確認押印ボタン
+      const footer = document.getElementById('phoneFooter');
+      footer.classList.remove('hidden');
+      footer.innerHTML = `
+        <button type="button" onclick="toggleDocStamp()" class="w-full h-10 rounded-md font-bold text-[13px] transition-colors flex items-center justify-center gap-2 ${isStamped ? 'bg-[#FEF2F2] text-[#991B1B] border border-[#DC2626]' : 'bg-[#111827] text-white'}">
+          <span class="w-4 h-4 rounded-full border text-[9px] flex items-center justify-center ${isStamped ? 'border-[#DC2626]' : 'border-white'}">印</span>
+          <span>${isStamped ? '確認押印済（タップで取消）' : '高木（総務）として確認押印'}</span>
+        </button>
+      `;
+    }
+
+    function toggleDocStamp() {
+      docStamped[docFacility] = !docStamped[docFacility];
+      renderDocumentsScreen();
+      showPhoneToast(docStamped[docFacility] ? '電子印影「高木」を押印しました' : '押印を取り消しました');
+    }
+
+    // ==================== ④ システム連携画面 ====================
+    function renderIntegrationScreen() {
+      const footer = document.getElementById('phoneFooter');
+      footer.classList.add('hidden');
+
+      const filtered = sysList.filter(s => sysFilter === 'all' || s.status === sysFilter);
+
+      const chips = [
+        { id: 'all', label: 'すべて', count: 8 },
+        { id: 'connected', label: '接続済み', count: 5 },
+        { id: 'checking', label: '確認中', count: 2 },
+        { id: 'unchecked', label: '未確認', count: 1 }
+      ];
+
+      const badge = (st) => {
+        if (st === 'connected') return `<span class="px-2 py-0.5 rounded text-[10.5px] font-bold bg-[#DCFCE7] text-[#166534] border border-[#86EFAC] whitespace-nowrap">接続済み</span>`;
+        if (st === 'checking') return `<span class="px-2 py-0.5 rounded text-[10.5px] font-bold bg-[#FEF3C7] text-[#92400E] border border-[#F59E0B] whitespace-nowrap">確認中</span>`;
+        return `<span class="px-2 py-0.5 rounded text-[10.5px] font-bold bg-[#FEE2E2] text-[#991B1B] border border-[#FCA5A5] whitespace-nowrap">未確認</span>`;
+      };
+
+      const cardStyle = (st) => {
+        if (st === 'unchecked') return 'bg-[#FEF2F2] border-l-4 border-l-[#DC2626]';
+        if (st === 'checking') return 'bg-[#FFFBEB] border-l-4 border-l-[#D97706]';
+        return 'bg-white border-l-4 border-l-[#16A34A]';
+      };
+
+      document.getElementById('phoneContent').innerHTML = `
+        <div class="p-3 space-y-2.5 pb-4">
+          <!-- タイトル行：左「システム連携」、右に時刻＋小さな再同期アイコンボタン -->
+          <div class="flex items-center justify-between gap-2">
+            <h1 class="text-[16px] font-bold text-[#111827]">システム連携</h1>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] text-[#6B7280] tabular-nums">最終 ${sysLastCheck}</span>
+              <button type="button" onclick="runMobileSync()" class="w-8 h-8 rounded border border-[#9CA3AF] bg-white hover:bg-[#F3F4F6] text-[#111827] flex items-center justify-center" aria-label="再同期">
+                <svg id="mobileSyncIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- コンパクトな進捗バー -->
+          <div class="bg-white border border-[#D1D5DB] rounded-md p-2.5 space-y-1.5">
+            <div class="flex items-baseline justify-between tabular-nums">
+              <span class="text-[15px] font-bold text-[#111827]">5 <span class="text-[12px] font-semibold text-[#374151]">/ 8 系統接続済み</span></span>
+              <span class="text-[11px] text-[#6B7280]">未完了 3系統</span>
+            </div>
+            <div class="w-full h-2 bg-[#E5E7EB] rounded-full overflow-hidden flex">
+              <div class="h-full bg-[#16A34A]" style="width: 62.5%;"></div>
+              <div class="h-full bg-[#D97706]" style="width: 25%;"></div>
+              <div class="h-full bg-[#9CA3AF]" style="width: 12.5%;"></div>
+            </div>
+          </div>
+
+          <!-- ステータスチップ：1行横スクロール -->
+          <div class="flex flex-nowrap overflow-x-auto no-scrollbar gap-1.5 pb-0.5">
+            ${chips.map(c => {
+              const active = sysFilter === c.id;
+              return `
+                <button
+                  type="button"
+                  onclick="sysFilter='${c.id}'; renderIntegrationScreen()"
+                  class="shrink-0 h-7 px-2.5 rounded-full border text-[12px] whitespace-nowrap tabular-nums ${active ? 'bg-[#111827] text-white border-[#111827] font-bold' : 'bg-white text-[#374151] border-[#D1D5DB] font-medium'}"
+                >
+                  ${c.label} ${c.count}
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- テーブルのカード化（横見切れゼロ・タップで詳細アコーディオン） -->
+          <div class="space-y-2">
+            ${filtered.map(s => {
+              const expanded = sysExpandedId === s.id;
+              return `
+                <div onclick="sysExpandedId = (sysExpandedId === '${s.id}' ? null : '${s.id}'); renderIntegrationScreen()" class="border border-[#D1D5DB] rounded-md overflow-hidden cursor-pointer ${cardStyle(s.status)}">
+                  <div class="p-2.5 space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-bold text-[13.5px] text-[#111827]">${s.name}</span>
+                      ${badge(s.status)}
+                    </div>
+                    <div class="text-[11.5px] text-[#374151] leading-snug">
+                      <span class="font-semibold text-[#6B7280]">${s.method}</span> ・ ${s.memo}
+                    </div>
+                  </div>
+                  ${expanded ? `
+                    <div class="px-2.5 py-2 bg-white/90 border-t border-[#E5E7EB] text-[11.5px] text-[#374151] space-y-2">
+                      <p>${s.detail}</p>
+                      <button type="button" onclick="event.stopPropagation(); showPhoneToast('「${s.name}」の接続テストを実行しました')" class="h-7 px-2.5 rounded border border-[#9CA3AF] bg-white text-[11px] font-bold text-[#111827]">
+                        接続テストを実行
+                      </button>
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function runMobileSync() {
+      const icon = document.getElementById('mobileSyncIcon');
+      if (icon) icon.classList.add('animate-spin-sync');
+      setTimeout(() => {
+        sysLastCheck = '14:53';
+        renderIntegrationScreen();
+        showPhoneToast('全系統の最新状態を再同期しました（14:53）');
+      }, 600);
+    }
+
+    // ==================== 共通モーダル・ドロワー・トースト ====================
+    function openZoom(id) {
+      const item = imgItems.find(i => i.id === id);
+      if (!item) return;
+      document.getElementById('zoomModalTitle').textContent = `${item.facility} ${item.location}`;
+      document.getElementById('zoomModalBody').innerHTML = getMiniSvg(item.svg);
+      document.getElementById('zoomModalMeta').textContent = `${item.detect} ／ コード：${item.code} ／ 撮影：${item.time}`;
+      document.getElementById('phoneZoomModal').classList.remove('hidden');
+    }
+
+    function closeZoom() {
+      document.getElementById('phoneZoomModal').classList.add('hidden');
+    }
+
+    function toggleDrawer() {
+      document.getElementById('phoneDrawer').classList.toggle('hidden');
+      document.getElementById('phoneDrawerOverlay').classList.toggle('hidden');
+    }
+
+    let toastTimer;
+    function showPhoneToast(msg) {
+      const t = document.getElementById('phoneToast');
+      t.textContent = msg;
+      t.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add('opacity-0'), 2200);
+    }
+
+    // 初期表示：① 画像確認
+    switchScreen('images');
+  </script>
+</body>
+</html>

@@ -122,6 +122,7 @@ export function ReviewView() {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
   const [facility, setFacility] = useState("");
   const [query, setQuery] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [preview, setPreview] = useState<{ item: ReviewItem; editingMemo: boolean } | null>(null);
   const counts = {
     all: order.length,
@@ -142,6 +143,10 @@ export function ReviewView() {
         <h2>画像確認</h2>
         <p>AI検知候補を確認し、職員が「対応が必要／問題なし」を判定</p>
         <span aria-live="polite">表示：<strong>{items.length}</strong> / {order.length} 件</span>
+        <button type="button" className={styles.filterToggle} aria-expanded={filtersOpen}
+          aria-controls="review-search-tools" onClick={() => setFiltersOpen(!filtersOpen)}>
+          絞り込み{facility || query.trim() ? "・適用中" : ""}
+        </button>
       </div>
       <div className={styles.toolbar}>
         <div className={styles.filters} role="group" aria-label="確認状態で絞り込み">
@@ -151,7 +156,7 @@ export function ReviewView() {
             </button>
           ))}
         </div>
-        <div className={styles.searchTools}>
+        <div className={styles.searchTools} id="review-search-tools" data-open={filtersOpen}>
           <select aria-label="施設で絞り込み" value={facility} onChange={(event) => setFacility(event.target.value)}>
             <option value="">すべての施設</option>
             {FACILITY_NAMES.map((name) => <option key={name}>{name}</option>)}
