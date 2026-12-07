@@ -64,6 +64,30 @@
   color: var(--ink);
   font-weight: 700;
 }
+.compactConsole[data-documents] .nav a[aria-current="page"],
+.compactConsole[data-incident] .nav a[aria-current="page"],
+.compactConsole[data-dashboard] .nav a[aria-current="page"] {
+  background: #f3f4f6;
+  border-color: transparent;
+  border-left-color: #111827;
+  box-shadow: inset 2px 0 #111827;
+}
+.compactConsole[data-incident] .nav { width: 200px; }
+.compactConsole[data-dashboard] .nav { width: 208px; }
+
+@media print {
+  .compactConsole[data-documents],
+  .compactConsole[data-documents] .bodyRow,
+  .compactConsole[data-documents] .main {
+    display: block;
+    height: auto;
+    padding: 0;
+    overflow: visible;
+    background: white;
+  }
+  .compactConsole[data-documents] .topbar,
+  .compactConsole[data-documents] .nav { display: none; }
+}
 .compactConsole .badge {
   min-width: 20px;
   height: 20px;

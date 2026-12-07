@@ -529,38 +529,126 @@ export const QA = {
   ]
 } as const;
 
-export const OPENING_DOC = [
-  ["文書名", "避難所開設の記録（下書き）"],
-  ["市", "翠嶺市"],
-  ["日時", "2026/09/12 14:52"],
-  ["施設", "翠嶺市総合体育館"],
-  ["判定", "条件付きで使える"],
-  ["収容（台帳）", "720"],
-  ["いまの条件", "東側搬入口の車両をどかす。西側非常口前の備品をどかす。夜間電源は未確認"],
-  ["根拠1", "2026/03/18 点検記録。発電機 次回 2026/08/28。K-G3"],
-  ["根拠2", "2026/09/09 画像確認。非常口前の備品。対応が必要。高木（総務）。K-F4"],
-  ["根拠3", "2026/09/12 14:08 抽出静止画。CAM-総合-E01。車両 白バン"],
-  ["確認者", "未確定。高木が押すまで空欄"],
-  ["注記", "モック。開設の決定ではない"]
-] as const;
+export const FACILITY_DOCUMENTS = {
+  gym: {
+    facilityId: "F01",
+    verdictType: "conditional",
+    verdictLabel: "判定：条件付きで使える",
+    conditionsTitle: "いまの条件（解消が必要な項目）",
+    conditions: [
+      "東側搬入口の車両をどかす",
+      "西側非常口前の備品をどかす",
+      "夜間電源は未確認"
+    ],
+    evidences: [
+      {
+        no: 1,
+        date: "2026/03/18",
+        type: "点検記録",
+        text: "発電機 次回点検 2026/08/28（期限切れ）",
+        refId: "K-G3"
+      },
+      {
+        no: 2,
+        date: "2026/09/09",
+        type: "画像確認",
+        text: "非常口前の備品。対応が必要（高木・総務）",
+        refId: "K-F4"
+      },
+      {
+        no: 3,
+        date: "2026/09/12 14:08",
+        type: "抽出静止画",
+        text: "車両 白バン（東側搬入口）",
+        refId: "CAM-総合-E01"
+      }
+    ],
+    lastRecordDate: "2026/03/18",
+    recorder: "高木（総務）",
+    inspections: [
+      { item: "消防設備", status: "action", statusLabel: "要対応", note: "非常口前の備品あり（2026/09/09 追加）", refId: "K-F4" },
+      { item: "非常用発電機", status: "expired", statusLabel: "期限切れ", note: "業者紙をファイル。次回点検 2026/08/28", refId: "K-G3" },
+      { item: "受水槽", status: "ok", statusLabel: "正常", note: "2026/03/18 時点、水位は下限を超えていた。断水の記録なし", refId: "—" },
+      { item: "外壁", status: "none", statusLabel: "未記録", note: "記録なし", refId: "—" },
+      { item: "扉", status: "partial", statusLabel: "一部のみ", note: "常用扉の記録なし。搬入口は 2026/09/12 の静止画のみ", refId: "CAM-総合-E01" }
+    ],
+    stamped: false
+  },
 
-export const LEDGER_DOC = [
-  ["文書名", "施設点検記録簿（抜粋）"],
-  ["施設", "翠嶺市総合体育館"],
-  ["記録日", "2026/03/18"],
-  ["記録者", "高木（総務）"],
-  ["消防設備", "非常口前の備品あり。2026/09/09 追加。K-F4"],
-  ["非常用発電機", "業者紙をファイル。次回点検 2026/08/28。K-G3"],
-  ["受水槽", "2026/03/18 時点、水位は下限を超えていた。断水の記録なし"],
-  ["外壁", "—"],
-  ["扉", "常用扉の記録なし。搬入口は 2026/09/12 の静止画のみ"]
-] as const;
+  north: {
+    facilityId: "F10",
+    verdictType: "available",
+    verdictLabel: "判定：そのまま使える",
+    conditionsTitle: "確認事項（特段の支障なし）",
+    conditions: [
+      "全5設備項目の定期点検が有効期限内",
+      "正面エントランスの滞水疑いは現地確認済み（排水良好・通行支障なし）"
+    ],
+    evidences: [
+      {
+        no: 1,
+        date: "2026/08/20",
+        type: "点検記録",
+        text: "消防設備・発電機・受水槽・外壁・扉 いずれも異常なし",
+        refId: "K-N1"
+      },
+      {
+        no: 2,
+        date: "2026/09/12 14:20",
+        type: "画像確認",
+        text: "正面エントランス滞水疑い → 問題なし（佐藤・防災課）",
+        refId: "K-E2"
+      }
+    ],
+    lastRecordDate: "2026/08/20",
+    recorder: "佐藤（防災課）",
+    inspections: [
+      { item: "消防設備", status: "ok", statusLabel: "正常", note: "消火器・誘導灯ともに有効期限内", refId: "K-N1" },
+      { item: "非常用発電機", status: "ok", statusLabel: "正常", note: "試運転良好。燃料残量90%以上", refId: "K-N2" },
+      { item: "受水槽", status: "ok", statusLabel: "正常", note: "水位・水質とも基準値内", refId: "K-N3" },
+      { item: "外壁", status: "ok", statusLabel: "正常", note: "目視異常なし", refId: "K-N4" },
+      { item: "扉", status: "ok", statusLabel: "正常", note: "非常口・正面自動ドアとも開閉良好", refId: "CAM-北公-N01" }
+    ],
+    stamped: true
+  },
 
-export const DOC_MAP = [
-  ["発電機 次回 2026/08/28", "夜間電源は未確認"],
-  ["非常口前の備品、対応が必要", "西側非常口前の備品をどかす"],
-  ["当日の静止画。記録簿の追記候補", "東側搬入口の車両"]
-] as const;
+  east: {
+    facilityId: "F12",
+    verdictType: "unavailable",
+    verdictLabel: "判定：使えない（開設不可）",
+    conditionsTitle: "開設不可の理由（重大な安全リスク）",
+    conditions: [
+      "西側外壁にタイル剥離および亀裂を確認（強風時の落下危険あり）",
+      "外壁補修および安全確認完了まで立入制限が必要"
+    ],
+    evidences: [
+      {
+        no: 1,
+        date: "2026/05/12",
+        type: "点検記録",
+        text: "外壁の打診検査で浮き・剥離を指摘（補修手配中）",
+        refId: "K-W1"
+      },
+      {
+        no: 2,
+        date: "2026/09/12 13:45",
+        type: "抽出静止画",
+        text: "西側外壁 剥離・ひび割れ拡大疑い（AI信頼度 82%）",
+        refId: "CAM-東公-W02"
+      }
+    ],
+    lastRecordDate: "2026/05/12",
+    recorder: "高木（総務）",
+    inspections: [
+      { item: "消防設備", status: "ok", statusLabel: "正常", note: "異常なし", refId: "K-E1" },
+      { item: "非常用発電機", status: "ok", statusLabel: "正常", note: "試運転良好", refId: "K-E2" },
+      { item: "受水槽", status: "ok", statusLabel: "正常", note: "水位正常", refId: "—" },
+      { item: "外壁", status: "action", statusLabel: "剥離・危険", note: "西側外壁に剥離あり。強風時の落下危険により立入制限", refId: "K-W1" },
+      { item: "扉", status: "ok", statusLabel: "正常", note: "開閉異常なし", refId: "—" }
+    ],
+    stamped: false
+  }
+} as const;
 
 export const INTEGRATIONS = [
   { name: "施設台帳", status: "connected" as const, note: "22施設の名前と種別" },

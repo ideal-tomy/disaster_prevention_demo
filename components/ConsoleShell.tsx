@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { DEMO_CLOCK, DEMO_DATE } from "@/data/suirei";
+import { useIncidentStatus } from "@/components/IncidentState";
 import { useReview } from "@/components/ReviewState";
 
 const NAV = [
@@ -34,7 +35,11 @@ function isCurrent(href: string, path: string) {
 
 export function ConsoleShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
-  const compact = path === "/console/facilities" || path === "/console/review";
+  const documents = path === "/console/documents";
+  const incident = path === "/console/incident";
+  const dashboard = path === "/console";
+  const compact = dashboard || documents || incident || path === "/console/facilities" || path === "/console/review";
+  const { confirmed } = useIncidentStatus();
   const { pendingCount } = useReview();
   const [more, setMore] = useState(false);
   const moreCurrent = path.startsWith("/console/assistant") || MORE.some((item) => isCurrent(item.href, path));
@@ -44,10 +49,11 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
   }, [path]);
 
   const countOf = (badge?: "incident" | "review") =>
-    badge === "incident" ? 1 : badge === "review" ? pendingCount : 0;
+    badge === "incident" ? Number(!confirmed) : badge === "review" ? pendingCount : 0;
 
   return (
-    <div className={compact ? "shell compactConsole" : "shell appMin"}>
+    <div className={compact ? "shell compactConsole" : "shell appMin"} data-documents={documents || undefined}
+      data-incident={incident || undefined} data-dashboard={dashboard || undefined}>
       <header className="topbar">
         <div className="topLeft">
           {compact ? (

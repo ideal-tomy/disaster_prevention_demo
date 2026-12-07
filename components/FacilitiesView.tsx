@@ -100,7 +100,7 @@ export function FacilitiesView({
       }));
 
   useEffect(() => {
-    if (!facilityId || facilityId === "F01") {
+    if (!facilityId) {
       setOpen(null);
       return;
     }
@@ -118,7 +118,7 @@ export function FacilitiesView({
     router.push(
       facilitiesHref({
         view: nextView,
-        facility: next.facility === null ? undefined : (next.facility ?? (facilityId && facilityId !== "F01" ? facilityId : undefined)),
+        facility: next.facility === null ? undefined : (next.facility ?? facilityId),
         status: nextView === "shelter" ? (next.status === null ? "" : (next.status ?? status)) : "",
         due: nextView === "daily" ? (next.due === null ? "" : (next.due ?? due)) : "",
         q: next.q === null ? "" : (next.q ?? draft.trim())
