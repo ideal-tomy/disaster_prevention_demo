@@ -1,15 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { StatusPill } from "@/components/StatusPill";
 import {
   FACILITIES,
+  EQUIPMENT_COLUMNS,
   INCIDENT,
+  checkCellLabel,
   dueLabel,
   judgmentLabel,
-  type CheckCells,
   type Facility,
   type Judgment
 } from "@/data/suirei";
@@ -20,13 +21,6 @@ type DueFilter = "overdue" | "thisMonth" | "none" | "";
 
 const STATUS_CHIPS: Judgment[] = ["usable", "conditional", "unusable", "unknown"];
 const DUE_CHIPS = ["overdue", "thisMonth", "none"] as const;
-const CHECKS: { key: keyof CheckCells; label: string }[] = [
-  { key: "fire", label: "消防" },
-  { key: "gen", label: "発電機" },
-  { key: "tank", label: "受水槽" },
-  { key: "wall", label: "外壁" },
-  { key: "door", label: "扉" }
-];
 
 function Mark({ facility, view }: { facility: Facility; view: View }) {
   const kind = view === "daily" ? facility.due : facility.judgment;
@@ -148,13 +142,13 @@ export function FacilitiesView({
     <section className="facilitiesView">
       <div className="facilitiesHeading">
         <h2>施設一覧</h2>
-        <p>平常は期限。災害時は開設の判定</p>
-        <span aria-live="polite">表示：<strong>{rows.length}</strong> / {FACILITIES.length} 施設</span>
+        <p>平常時は点検期限を、災害時は避難所の開設判定を確認できます。</p>
+        <span aria-live="polite">表示：<strong>{rows.length}</strong>/{FACILITIES.length}施設</span>
       </div>
       <div className="facilitiesToolbar">
         <div className="seg" role="group" aria-label="表示の切替">
           <button type="button" aria-pressed={view === "daily"} onClick={() => go("daily")}>
-            平常
+            平常時
           </button>
           <button type="button" aria-pressed={view === "shelter"} onClick={() => go("shelter")}>
             災害時
@@ -179,13 +173,13 @@ export function FacilitiesView({
             onChange={(event) => setDraft(event.target.value)}
           />
           {draft ? (
-            <button type="button" aria-label="検索クリア" onClick={() => {
+            <button type="button" aria-label="検索語をクリア" onClick={() => {
               setDraft("");
               push({ q: null, facility: null });
             }}>×</button>
           ) : null}
         </form>
-        <div className="chips" role="group" aria-label={view === "daily" ? "期限で絞り込み" : "判定で絞り込み"}>
+        <div className="chips" role="group" aria-label={view === "daily" ? "点検期限で絞り込み" : "開設判定で絞り込み"}>
           <button type="button" className="chip" aria-pressed={!(view === "daily" ? due : status)}
             onClick={() => push({ status: null, due: null, facility: null })}>すべて</button>
           {chips.map(({ label, count, active, select }) => (
@@ -194,7 +188,7 @@ export function FacilitiesView({
             </button>
           ))}
         </div>
-        <span className="facilitiesOrder">並びは固定。市の施設が先</span>
+        <span className="facilitiesOrder">表示順：市の施設を先に表示</span>
       </div>
       <div className="tableWrap">
           <table className={view === "daily" ? "fac facilitiesDaily" : "fac facilitiesShelter"}>
@@ -203,13 +197,13 @@ export function FacilitiesView({
                 <th>施設</th>
                 {view === "daily" ? (
                   <>
-                    {CHECKS.map(({ key, label }) => <th key={key}>{label}</th>)}
-                    <th>期限</th>
+                    {EQUIPMENT_COLUMNS.map(({ key, label }) => <th key={key}>{label}</th>)}
+                    <th>点検期限</th>
                   </>
                 ) : (
                   <>
                     <th>開設判定</th>
-                    <th>収容人数</th>
+                    <th>収容定員</th>
                     <th>主な課題・開設条件</th>
                   </>
                 )}
@@ -238,13 +232,13 @@ export function FacilitiesView({
                         view, facility: facility.id, status, due, q: draft.trim()
                       })}>{facility.name}</Link>
                       {facility.id === "F01" ? (
-                        <span className="incHint">{view === "daily" ? "進行中 " : ""}{INCIDENT.id}</span>
+                        <span className="incHint">関連インシデント {INCIDENT.id}</span>
                       ) : null}
                     </div>
                   </td>
                   {view === "daily" ? (
                     <>
-                      {CHECKS.map(({ key }) => {
+                      {EQUIPMENT_COLUMNS.map(({ key }) => {
                         const value = facility.cells[key];
                         return (
                           <td key={key}>
@@ -255,7 +249,7 @@ export function FacilitiesView({
                                 <path d="m5 13 4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
                               </svg>
                             ) : (
-                              <span className="checkResult" data-value={value}>{value}</span>
+                              <span className="checkResult" data-value={value}>{checkCellLabel(value)}</span>
                             )}
                           </td>
                         );
@@ -283,8 +277,8 @@ export function FacilitiesView({
           </table>
         {rows.length === 0 ? (
           <div className="facilitiesEmpty">
-            <p>条件に一致する施設はありません</p>
-            <button type="button" onClick={clearFilters}>絞り込みをリセット</button>
+            <p>条件に一致する施設はありません。</p>
+            <button type="button" onClick={clearFilters}>絞り込みを解除</button>
           </div>
         ) : null}
       </div>
@@ -299,18 +293,13 @@ export function FacilitiesView({
             <p style={{ color: "var(--muted)", marginTop: 0 }}>{open.kind}</p>
             <StatusPill kind={open.judgment} />
             <div className="kv">
-              <span>消防</span>
-              <div>{open.cells.fire}</div>
-              <span>発電機</span>
-              <div>{open.cells.gen}</div>
-              <span>受水槽</span>
-              <div>{open.cells.tank === "—" ? "—" : open.cells.tank}</div>
-              <span>外壁</span>
-              <div>{open.cells.wall}</div>
-              <span>扉</span>
-              <div>{open.cells.door}</div>
+              {EQUIPMENT_COLUMNS.map(({ key, label }) => (
+                <Fragment key={key}>
+                  <span>{label}</span><div>{checkCellLabel(open.cells[key])}</div>
+                </Fragment>
+              ))}
               <span>記録</span>
-              <div>{open.record === "記録なし" ? "—" : open.record}</div>
+              <div>{open.record}</div>
             </div>
           </aside>
         </>

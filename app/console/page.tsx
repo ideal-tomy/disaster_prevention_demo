@@ -8,21 +8,15 @@ import { useIncidentStatus } from "@/components/IncidentState";
 import { useIntegrations } from "@/components/IntegrationState";
 import { useReview } from "@/components/ReviewState";
 import {
-  DEMO_CLOCK, DEMO_DATE, FACILITIES, FACILITY_DOCUMENTS, INCIDENT,
-  formatCapacity, judgmentLabel, type CheckCells, type Judgment
+  DEMO_CLOCK, DEMO_DATE, EQUIPMENT_COLUMNS, FACILITIES, FACILITY_DOCUMENTS, INCIDENT,
+  INTEGRATION_STATUS_LABELS, REVIEW_DECISION_LABELS, checkCellLabel, formatCapacity, judgmentLabel, type Judgment
 } from "@/data/suirei";
 import styles from "./dashboard.module.css";
 
 const SHELTERS = FACILITIES.filter((facility) => facility.shelter);
 const KINDS = ["usable", "conditional", "unusable", "unknown"] as const;
 const GROUPS = KINDS.map((kind) => ({ kind, facilities: SHELTERS.filter((facility) => facility.judgment === kind) }));
-const LABELS = { usable: "使える", conditional: "条件付き", unusable: "使えない", unknown: "確認できていない" };
 const CAPACITY = GROUPS[0].facilities.reduce((sum, facility) => sum + (facility.capacity ?? 0), 0);
-const INTEGRATION_STATUS = { connected: "✓ 連携済", checking: "確認中", unlinked: "紙のまま" };
-const EQUIPMENT: { key: keyof CheckCells; label: string }[] = [
-  { key: "fire", label: "消防" }, { key: "gen", label: "発電機" }, { key: "tank", label: "受水槽" },
-  { key: "wall", label: "外壁" }, { key: "door", label: "扉" }
-];
 const [generatorRecord, exitRecord] = FACILITY_DOCUMENTS.gym.evidences;
 
 function MapBackground() {
@@ -56,7 +50,7 @@ function ActionIcon({ download = false }: { download?: boolean }) {
 
 function exportSummary() {
   const rows = [
-    ["基準日時", "施設", "開設判定", "収容定員", "記録"],
+    ["デモの基準日時", "施設名", "開設判定", "収容定員", "記録"],
     ...SHELTERS.map((facility) => [
       `${DEMO_DATE} ${DEMO_CLOCK}`, facility.name, judgmentLabel(facility.judgment), facility.capacity ?? "", facility.reason
     ])
@@ -65,7 +59,7 @@ function exportSummary() {
   const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = "避難所開設サマリー.csv";
+  anchor.download = "避難所開設判定サマリー.csv";
   anchor.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -86,10 +80,10 @@ export default function DashboardPage() {
   const pendingImages = order.filter((item) => decisions[item.id] === "pending");
   const queueCount = pendingCount + Number(!confirmed) + Number(!stamps.gym);
   const notes: Record<Judgment, string> = {
-    usable: `収容 ${formatCapacity(CAPACITY)} 名`,
-    conditional: "開設数に入れない",
+    usable: `収容定員の合計 ${formatCapacity(CAPACITY)}名`,
+    conditional: "使用可の施設数には含みません。",
     unusable: GROUPS[2].facilities.map((item) => item.name).join("・"),
-    unknown: "記録がない・未連絡"
+    unknown: "点検記録または確認結果がありません。"
   };
 
   useEffect(() => {
@@ -113,16 +107,16 @@ export default function DashboardPage() {
   return (
     <section className={styles.dashboard}>
       <header className={styles.heading}>
-        <div><h2>統合ダッシュボード</h2><p>開設できる場所と、記録がない場所（最終更新 {DEMO_CLOCK}）</p></div>
+        <div><h2>統合ダッシュボード</h2><p>指定避難所の開設判定と点検記録の有無（デモの基準時刻 {DEMO_CLOCK}）</p></div>
         <div>
           <button type="button" className={styles.button} onClick={() => {
             router.refresh();
-            setNotice(`デモ基準時刻 ${DEMO_CLOCK} の施設・連携状況を表示しています`);
-          }}><ActionIcon />最新状態に更新</button>
+            setNotice(`デモの基準時刻${DEMO_CLOCK}の施設・連携状況を表示しています。`);
+          }}><ActionIcon />表示を更新</button>
           <button type="button" className={styles.primary} onClick={() => {
             exportSummary();
-            setNotice("避難所開設サマリーをCSVで出力しました");
-          }}><ActionIcon download />避難所開設サマリー出力</button>
+            setNotice("開設判定サマリーをCSVで出力しました。");
+          }}><ActionIcon download />開設判定サマリーをCSV出力</button>
         </div>
       </header>
       <section className={styles.alert} aria-labelledby="dashboard-incident-title">
@@ -131,21 +125,21 @@ export default function DashboardPage() {
           <div className={styles.alertTags}>
             <span className={styles.incidentId}>{INCIDENT.id}</span>
             <span className={styles.tag} data-kind="conditional">{judgmentLabel(INCIDENT.judgment)}</span>
-            <span className={styles.tag} data-kind="purple" title={INCIDENT.confidenceNote}>関連付け {INCIDENT.confidence}%</span>
-            <span className={styles.tag} data-kind={confirmed ? "usable" : "unusable"}>{confirmed ? "確認済み" : "要対応"}</span>
+            <span className={styles.tag} data-kind="purple" title={INCIDENT.confidenceNote}>関連付けの確度 {INCIDENT.confidence}%</span>
+            <span className={styles.tag} data-kind={confirmed ? "usable" : "unusable"}>{confirmed ? "確認済み" : "確認待ち"}</span>
           </div>
           <h3 id="dashboard-incident-title">{INCIDENT.headline}</h3>
-          <p><strong>{INCIDENT.facilityName}</strong> ・ {INCIDENT.frames[0].time} 車両検知 ・ {INCIDENT.frames[2].time} 非常口前備品 ・ 非常用発電機 期限切れ（2026/08/28）</p>
+          <p><strong>{INCIDENT.facilityName}</strong> ・ {INCIDENT.frames[0].time} 車両を検知 ・ {INCIDENT.frames[2].time} 非常口前に備品 ・ 非常用発電機の点検期限切れ（2026/08/28）</p>
         </div>
-        <button type="button" className={styles.alertButton} onClick={openIncident}>インシデント詳細へ →</button>
+        <button type="button" className={styles.alertButton} onClick={openIncident}>インシデント詳細を確認</button>
       </section>
       <section className={styles.kpis} aria-label="指定避難所の判定別件数">
         {GROUPS.map(({ kind, facilities }) => (
           <button key={kind} type="button" className={styles.kpi} data-kind={kind} aria-pressed={filter === kind}
             onClick={() => chooseFilter(filter === kind ? "all" : kind)}>
-            <div><strong><i />{LABELS[kind]}</strong><span className={styles.tag} data-kind={kind}>{Math.round(facilities.length / SHELTERS.length * 100)}%</span></div>
+            <div><strong><i />{judgmentLabel(kind)}</strong><span className={styles.tag} data-kind={kind}>{Math.round(facilities.length / SHELTERS.length * 100)}%</span></div>
             <div className={styles.metric}><strong>{facilities.length}<small>施設</small></strong>{kind === "usable" ? <span>{notes[kind]}</span> : null}</div>
-            {kind === "usable" ? <progress aria-label="使える施設の割合" value={facilities.length} max={SHELTERS.length} />
+            {kind === "usable" ? <progress aria-label="使用可の施設の割合" value={facilities.length} max={SHELTERS.length} />
               : <span className={styles.kpiNote}>{notes[kind]}</span>}
           </button>
         ))}
@@ -153,12 +147,12 @@ export default function DashboardPage() {
       <div className={styles.layout}>
         <section className={styles.card} aria-labelledby="dashboard-map-title">
           <header className={styles.bar}>
-            <h3 id="dashboard-map-title">市内の指定避難所（模式）</h3>
-            <div className={styles.legend} role="group" aria-label="地図の判定フィルター">
+            <h3 id="dashboard-map-title">指定避難所の模式図</h3>
+            <div className={styles.legend} role="group" aria-label="開設判定で地図を絞り込み">
               <button type="button" aria-pressed={filter === "all"} onClick={() => chooseFilter("all")}>すべて</button>
               {KINDS.map((kind) => (
                 <button type="button" key={kind} data-kind={kind} aria-pressed={filter === kind} onClick={() => chooseFilter(kind)}>
-                  <i />{LABELS[kind]}
+                  <i />{judgmentLabel(kind)}
                 </button>
               ))}
             </div>
@@ -186,52 +180,52 @@ export default function DashboardPage() {
             <div aria-live="polite">
               <div className={styles.facilityHeading}>
                 <h4>{facility.name}</h4><span className={styles.tag} data-kind={facility.judgment}>{judgmentLabel(facility.judgment)}</span>
-                <span>収容：<strong>{facility.capacity == null ? "—" : `${formatCapacity(facility.capacity)} 名`}</strong></span>
+                <span>収容定員：<strong>{facility.capacity == null ? "—" : `${formatCapacity(facility.capacity)}名`}</strong></span>
               </div>
               <div className={styles.equipment}>
-                {EQUIPMENT.map(({ key, label }) => {
+                {EQUIPMENT_COLUMNS.map(({ key, label }) => {
                   const value = facility.cells[key];
                   const kind = value === "記録" ? "usable" : value === "—" ? "unknown" : value === "期限切れ" ? "unusable" : "conditional";
-                  return <span className={styles.tag} data-kind={kind} key={key}>{label} {value}</span>;
+                  return <span className={styles.tag} data-kind={kind} key={key}>{label} {checkCellLabel(value)}</span>;
                 })}
               </div>
               <p><strong>状況メモ：</strong>{facility.reason}</p>
             </div>
             <div className={styles.facilityActions}>
-              {isIncident ? <button type="button" className={styles.alertButton} onClick={openIncident}>インシデントを確認</button> : null}
+              {isIncident ? <button type="button" className={styles.alertButton} onClick={openIncident}>インシデント詳細を確認</button> : null}
               <Link className={styles.button} href={`/console/facilities?view=shelter&facility=${facility.id}`}>施設詳細・点検記録を開く</Link>
             </div>
           </div>
         </section>
         <div className={styles.side}>
           <section className={styles.card}>
-            <header className={styles.bar}><h3>システム連携</h3><span className={styles.connections}><strong>{connected}</strong> / {systems.length} 連携済</span></header>
+            <header className={styles.bar}><h3>システム連携</h3><span className={styles.connections}>{systems.length}系統中<strong>{connected}</strong>系統が接続済み</span></header>
             <div className={styles.integrations}>
-              <progress aria-label="システム連携済みの割合" value={connected} max={systems.length} />
-              {connected < systems.length ? <p className={styles.integrationNote}>{systems.length - connected} 系統が確認中・未連携</p> : null}
+              <progress aria-label="接続済みの系統の割合" value={connected} max={systems.length} />
+              {connected < systems.length ? <p className={styles.integrationNote}>{systems.length - connected}系統が確認中または未接続です。</p> : null}
               <ul>
                 {systems.map((system) => (
                   <li key={system.name} data-status={system.status}>
                     <span>{system.name}</span>
                     <span className={styles.tag} data-kind={system.status === "connected" ? "usable" : system.status === "checking" ? "conditional" : "unusable"}>
-                      {INTEGRATION_STATUS[system.status]}
+                      {INTEGRATION_STATUS_LABELS[system.status]}
                     </span>
                   </li>
                 ))}
               </ul>
-              <Link className={styles.button} href="/console/integrations">システム連携設定を見る</Link>
+              <Link className={styles.button} href="/console/integrations">システム連携の詳細を見る</Link>
             </div>
           </section>
           <section className={styles.card}>
-            <header className={styles.bar}><h3>現在の要確認キュー</h3><span className={styles.tag} data-kind="conditional">計 {queueCount} 件</span></header>
+            <header className={styles.bar}><h3>確認が必要な項目</h3><span className={styles.tag} data-kind="conditional">計 {queueCount} 件</span></header>
             <div className={styles.queue}>
-              {pendingCount > 0 ? <Link href="/console/review"><span><strong>画像確認：未入力 {pendingCount}件</strong>
-                <small>{pendingImages.map((item) => `${item.facilityName}（${item.place}）`).join("・")}</small></span><b>確認へ →</b></Link> : null}
-              {!confirmed ? <button type="button" onClick={openIncident}><span><strong>インシデント：対応中 1件</strong>
-                <small>{INCIDENT.facilityName}（{INCIDENT.id}）</small></span><b>詳細へ →</b></button> : null}
-              {!stamps.gym ? <Link href="/console/documents"><span><strong>書類：確認者未押印 1件</strong>
-                <small>避難所開設の記録（下書き）</small></span><b>押印へ →</b></Link> : null}
-              {queueCount === 0 ? <p>現在、要確認の項目はありません。</p> : null}
+              {pendingCount > 0 ? <Link href="/console/review"><span><strong>画像確認：{REVIEW_DECISION_LABELS.pending} {pendingCount}件</strong>
+                <small>{pendingImages.map((item) => `${item.facilityName}（${item.place}）`).join("・")}</small></span><b>画像確認を開く</b></Link> : null}
+              {!confirmed ? <button type="button" onClick={openIncident}><span><strong>インシデント：確認待ち 1件</strong>
+                <small>{INCIDENT.facilityName}（{INCIDENT.id}）</small></span><b>インシデント詳細を確認</b></button> : null}
+              {!stamps.gym ? <Link href="/console/documents"><span><strong>書類：確認押印待ち 1件</strong>
+                <small>避難所開設記録（下書き）</small></span><b>書類を開く</b></Link> : null}
+              {queueCount === 0 ? <p>確認が必要な項目はありません。</p> : null}
             </div>
           </section>
         </div>
@@ -247,12 +241,12 @@ export default function DashboardPage() {
           <div className={styles.dialogBody}>
             <strong>{INCIDENT.facilityName}：{INCIDENT.headline}</strong>
             <div className={styles.dialogDetails}>
-              <div><h4>検知された異常（監視カメラ）</h4><ul>{INCIDENT.frames.map((frame) => <li key={frame.id}>{frame.time} {frame.place}：{frame.label}（{frame.cameraId}）</li>)}</ul></div>
-              <div><h4>平常時点検の未解消リスク</h4><ul>{[generatorRecord, exitRecord].map((record) => <li key={record.refId}>{record.text}（{record.refId}）</li>)}</ul></div>
+              <div><h4>監視カメラの検知内容</h4><ul>{INCIDENT.frames.map((frame) => <li key={frame.id}>{frame.time} {frame.place}：{frame.label}（{frame.cameraId}）</li>)}</ul></div>
+              <div><h4>平常時の点検で確認された未解消の課題</h4><ul>{[generatorRecord, exitRecord].map((record) => <li key={record.refId}>{record.text}（{record.refId}）</li>)}</ul></div>
             </div>
             <footer>
               <button type="button" className={styles.button} onClick={() => dialog.current?.close()}>閉じる</button>
-              <Link className={styles.primary} href="/console/incident" onClick={() => dialog.current?.close()}>インシデント画面を開く</Link>
+              <Link className={styles.primary} href="/console/incident" onClick={() => dialog.current?.close()}>インシデントを開く</Link>
             </footer>
           </div>
         </div>

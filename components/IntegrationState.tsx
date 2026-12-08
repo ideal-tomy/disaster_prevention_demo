@@ -37,9 +37,9 @@ export function IntegrationProvider({ children }: { children: React.ReactNode })
       covered: system.total,
       scopeNote: `${system.total}/${system.total}施設`,
       lastSync: SIMULATED_SYNC_TIME,
-      issueTitle: "接続済み（デモ更新）",
-      issueDetail: "デモ上で全施設の項目マッピングを完了し、自動連携できる状態に更新しました。",
-      fields: system.fields.map((field) => ({ ...field, state: "連携済", ok: true }))
+      issueTitle: "接続済み（デモ）",
+      issueDetail: "デモ上で全施設の取得項目を設定し、接続済みの状態に変更しました。",
+      fields: system.fields.map((field) => ({ ...field, state: "取得済み", ok: true }))
     } : system));
   }
 

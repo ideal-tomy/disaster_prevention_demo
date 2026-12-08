@@ -38,6 +38,18 @@ button, input {
 
 button { cursor: pointer; }
 
+.notFound {
+  display: grid;
+  min-height: 100dvh;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 20px;
+  text-align: center;
+}
+.notFound p, .notFound h1 { margin: 0; }
+.notFound h1 { font-size: 20px; }
+
 .num { font-variant-numeric: tabular-nums; font-weight: 600; }
 
 .appMin { min-width: 1100px; }

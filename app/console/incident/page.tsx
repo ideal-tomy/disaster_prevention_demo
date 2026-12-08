@@ -11,7 +11,7 @@ const { frames, actions } = INCIDENT;
 const [generatorRecord, exitRecord] = FACILITY_DOCUMENTS.gym.evidences;
 const records = [
   { ...generatorRecord, status: "期限切れ" },
-  { ...exitRecord, status: "未完了" }
+  { ...exitRecord, status: "対応未完了" }
 ];
 const actionLinks = ["連携状況", "画像確認", "画像確認", "代替施設"];
 type Frame = (typeof frames)[number];
@@ -20,8 +20,8 @@ function FrameMeta({ frame }: { frame: Frame }) {
   return (
     <div className={styles.frameMeta}>
       <strong>{frame.time}（{frame.ago}）</strong>
-      <span>{frame.cameraId}・抽出静止画</span>
-      <span className={styles.tag} data-tone="blue">検知：{frame.label}</span>
+      <span>カメラID：{frame.cameraId}</span>
+      <span className={styles.tag} data-tone="blue">AIの検知内容：{frame.label}</span>
     </div>
   );
 }
@@ -68,23 +68,26 @@ export default function IncidentPage() {
       <header className={styles.top}>
         <div className={styles.title}>
           <span className={styles.id}>{INCIDENT.id}</span>
-          <h2>{INCIDENT.facilityName}：搬入口の車両・非常口備品・発電機期限切れ</h2>
-          <span className={styles.tag} data-tone={confirmed ? "green" : "amber"} aria-live="polite">
-            {confirmed ? "確認済" : "判定"}：{judgmentLabel(INCIDENT.judgment)}
+          <h2>{INCIDENT.facilityName}：搬入口の車両・非常口前の備品・発電機の点検期限切れ</h2>
+          <span className={styles.tag} data-tone="amber">
+            開設判定：{judgmentLabel(INCIDENT.judgment)}
           </span>
-          <span className={styles.tag} data-tone="purple" title={INCIDENT.confidenceNote}>関連付け確度 {INCIDENT.confidence}%</span>
+          <span className={styles.tag} data-tone={confirmed ? "green" : undefined} aria-live="polite">
+            {confirmed ? "確認済み" : "確認待ち"}
+          </span>
+          <span className={styles.tag} data-tone="purple" title={INCIDENT.confidenceNote}>関連付けの確度 {INCIDENT.confidence}%</span>
         </div>
         <div className={styles.topActions}>
-          <span className={styles.topProgress}>推奨アクション <strong>{done}/{actions.length}</strong> 完了</span>
-          <Link className={styles.button} href="/console/documents">開設下書きを確認</Link>
+          <span className={styles.topProgress}>推奨アクション：{actions.length}件中<strong>{done}件</strong>完了</span>
+          <Link className={styles.button} href="/console/documents">開設記録の下書きを確認</Link>
           <button type="button" className={styles.confirm} aria-pressed={confirmed} onClick={toggleConfirmed}>
-            {confirmed ? "確認済み（解除）" : "確認済みにする"}
+            {confirmed ? "確認を取り消す" : "確認済みにする"}
           </button>
         </div>
       </header>
       <div className={styles.layout}>
         <div className={styles.pane}>
-          <section className={`${styles.card} ${styles.viewer}`} ref={viewer} aria-label="抽出静止画ビューア">
+          <section className={`${styles.card} ${styles.viewer}`} ref={viewer} aria-label="抽出静止画">
             <header className={styles.bar}>
               <FrameMeta frame={frame} />
               <button type="button" className={styles.button} onClick={() => dialog.current?.showModal()}><ZoomIcon />拡大</button>
@@ -97,7 +100,7 @@ export default function IncidentPage() {
               <div className={styles.caption}><strong>{frame.caption}</strong><span>{frame.note}</span></div>
               <span className={styles.index}>{position}</span>
             </div>
-            <div className={styles.thumbnails} role="group" aria-label="静止画を切り替え">
+            <div className={styles.thumbnails} role="group" aria-label="静止画を切り替える">
               {frames.map((item, i) => (
                 <button type="button" key={item.id} aria-pressed={i === index} onClick={() => selectFrame(i)}>
                   <img src={item.file} alt="" />
@@ -110,7 +113,7 @@ export default function IncidentPage() {
             aria-labelledby="incident-records-title">
             <header className={styles.bar}>
               <h3 id="incident-records-title">平常時の関連記録（{records.length}件）</h3>
-              <span className={styles.muted}>総合体育館の未解消リスク</span>
+              <span className={styles.muted}>総合体育館の未解消の課題</span>
             </header>
             <div className={styles.records}>
               {records.map((record) => (
@@ -125,16 +128,16 @@ export default function IncidentPage() {
         </div>
         <div className={styles.pane}>
           <section className={`${styles.card} ${styles.summary}`}>
-            <h3>状況サマリー・開設条件</h3>
+            <h3>状況概要・開設条件</h3>
             <ul>
-              <li><strong>白昼の開設条件</strong>は、<b>搬入口の車両</b>と<b>非常口前の備品</b>の撤去です。</li>
-              <li><strong>夜間電源は未確認</strong>です。非常用発電機の点検期限切れ（2026/08/28）のため、夜間運用は代替施設を検討します。</li>
+              <li>日中に開設する場合は、<b>搬入口の車両</b>と<b>非常口前の備品</b>を移動してください。</li>
+              <li><strong>夜間の電源は未確認です。</strong> 非常用発電機の点検期限は2026/08/28で切れています。夜間に開設する場合は、代替施設を検討してください。</li>
             </ul>
           </section>
           <section className={styles.card}>
             <header className={styles.bar}>
-              <h3>施設・異常の相関マップ</h3>
-              <span className={styles.muted}>ノードを選択して画像・記録を表示</span>
+              <h3>施設と関連記録の相関マップ</h3>
+              <span className={styles.muted}>項目を選択すると、関連する静止画や点検記録を表示します。</span>
             </header>
             <div className={styles.graph}>
               <svg className={styles.connections} aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -142,21 +145,21 @@ export default function IncidentPage() {
                 <path d="m50 50 31 32" stroke="#d97706" />
                 <path d="m50 50-31 32" stroke="#2563eb" strokeDasharray="4 3" />
               </svg>
-              <div className={styles.graphCenter}><strong>{INCIDENT.facilityName}</strong><small>統合・確度 {INCIDENT.confidence}%</small></div>
+              <div className={styles.graphCenter}><strong>{INCIDENT.facilityName}</strong><small>関連付けの確度 {INCIDENT.confidence}%</small></div>
               {frames.map((item, i) => (
                 <button key={item.id} type="button" data-node={item.id} data-tone={i === 1 ? "blue" : "red"}
                   aria-pressed={i === index && !recordsActive} onClick={() => selectFrame(i, true)}>
-                  <strong>{item.place}</strong><small>{item.label}・{i === 1 ? "確認" : "要対応"}</small>
+                  <strong>{item.place}</strong><small>{item.label}・{i === 1 ? "確認" : "対応が必要"}</small>
                 </button>
               ))}
               <button type="button" data-node="records" data-tone="amber" aria-pressed={recordsActive} onClick={focusRecords}>
-                <strong>平常時・点検記録</strong><small>発電機 期限切れ（K-G3）</small>
+                <strong>平常時の点検記録</strong><small>発電機 期限切れ（K-G3）</small>
               </button>
             </div>
           </section>
           <section className={`${styles.card} ${styles.actionCard}`}>
             <header className={styles.actionHeader}>
-              <div><h3>推奨アクション</h3><span className={styles.tag} aria-live="polite">{done} / {actions.length} 完了</span></div>
+              <div><h3>推奨アクション</h3><span className={styles.tag} aria-live="polite">{actions.length}件中{done}件完了</span></div>
               <progress aria-label="推奨アクションの進捗" value={done} max={actions.length} data-complete={done === actions.length} />
             </header>
             <ol className={styles.actions}>

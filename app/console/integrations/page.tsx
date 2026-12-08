@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useIntegrations } from "@/components/IntegrationState";
-import type { Integration, IntegrationStatus } from "@/data/suirei";
+import { INTEGRATION_STATUS_LABELS, type Integration, type IntegrationStatus } from "@/data/suirei";
 import styles from "./integrations.module.css";
 
-const LABELS = { all: "すべて", connected: "接続済み", checking: "確認中", unlinked: "未確認" };
+const LABELS = { all: "すべて", ...INTEGRATION_STATUS_LABELS };
 const STATUSES = ["connected", "checking", "unlinked"] as const;
 const FILTERS = ["all", ...STATUSES] as const;
 
@@ -47,19 +47,21 @@ export default function IntegrationsPage() {
       <>
         <header className={styles.detailHeader}>
           <div><h3>{system.name}</h3><Badge status={system.status} /></div>
-          <div><span>方式：{system.method}</span><small>最終同期：{system.lastSync}</small><small className={styles.mobileScope}>{system.scopeNote}</small></div>
+          <div><span>方式：{system.method}</span><small>最終同期：{system.lastSync}</small>
+            {system.inspectionDue ? <small>点検期限：{system.inspectionDue}</small> : null}
+            <small className={styles.mobileScope}>{system.scopeNote}</small></div>
         </header>
         <div className={styles.detailBody}>
           <div className={styles.issue} data-status={system.status}>
             <strong>{system.issueTitle}</strong><p>{system.issueDetail}</p>
           </div>
           <section className={styles.coverage} data-status={system.status}>
-            <div><h4>対象施設カバー率</h4>
+            <div><h4>データを取得できる施設の割合</h4>
               <span><strong>{system.covered}</strong> / {system.total} 施設（{Math.round(system.covered / system.total * 100)}%）</span></div>
-            <progress aria-label="対象施設カバー率" value={system.covered} max={system.total} />
+            <progress aria-label="データを取得できる施設の割合" value={system.covered} max={system.total} />
           </section>
           <section>
-            <h4>取得フィールド（項目マッピング）</h4>
+            <h4>取得項目と取得状況</h4>
             <div className={styles.fieldTable}>
               <table><thead><tr><th scope="col">項目名</th><th scope="col">取得状態</th></tr></thead>
                 <tbody>{system.fields.map((field) => (
@@ -73,13 +75,13 @@ export default function IntegrationsPage() {
           <div>
             <button type="button" onClick={() => {
               setNotice(system.status === "connected"
-                ? `「${system.name}」の接続テストに成功しました（デモ）`
+                ? `「${system.name}」の接続テストが完了しました。結果：成功（デモ）`
                 : `「${system.name}」は手動取込または項目の確認が必要です（デモ）`);
             }}>接続テストを実行</button>
             <button type="button" onClick={() => {
               importSystem(system.id);
-              setNotice(`「${system.name}」の手動取込をシミュレーションしました`);
-            }}>{system.status === "connected" ? "今すぐ手動再取込" : "紙データ・CSVを手動取込"}</button>
+              setNotice(`「${system.name}」の手動取込をシミュレーションしました。`);
+            }}>{system.status === "connected" ? "手動で再取込（デモ）" : "紙の記録・CSVを手動取込（デモ）"}</button>
           </div>
           {system.status !== "connected" ? (
             <button type="button" className={styles.mark} onClick={() => {
@@ -87,7 +89,7 @@ export default function IntegrationsPage() {
               setSelected(system.id);
               setFilter("all");
               setNotice(`「${system.name}」を接続済みに更新しました（デモ）`);
-            }}>接続済みにマーク（デモ用）</button>
+            }}>接続済みに変更（デモ）</button>
           ) : null}
         </footer>
       </>
@@ -97,34 +99,34 @@ export default function IntegrationsPage() {
   return (
     <section className={styles.view}>
       <header className={styles.heading}>
-        <div><h2>システム連携</h2><p>つながっているものと、紙のままのもの</p></div>
+        <div><h2>システム連携</h2><p>システム連携済みの記録と、紙で管理している記録を確認できます。</p></div>
         <div>
-          <span>最終チェック（デモ）：<strong>{lastCheck}</strong></span>
-          <button type="button" className={styles.primary} aria-label="全系統を再同期" onClick={() => {
+          <span>最終確認日時（デモ）：<strong>{lastCheck}</strong></span>
+          <button type="button" className={styles.primary} aria-label="接続済みの系統を再同期" onClick={() => {
             syncAll();
             setNotice("接続済み系統の再同期をシミュレーションしました");
           }}>
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M4 4v6h6m10 10v-6h-6M4 10a8 8 0 0 1 14-4m2 8a8 8 0 0 1-14 4" />
             </svg>
-            <span className={styles.syncLabel}>全系統を再同期</span>
+            <span className={styles.syncLabel}>接続済みの系統を再同期</span>
           </button>
         </div>
       </header>
       <section className={styles.summary} aria-label="連携状況のサマリー">
         <div className={styles.summaryDetails}>
           <div>
-            <span><strong>{counts.connected}</strong> / {counts.all} 系統接続済み</span>
+            <span>{counts.all}系統中<strong>{counts.connected}</strong>系統が接続済み</span>
             <div className={styles.segment} role="img"
-              aria-label={`接続済み ${counts.connected}、確認中 ${counts.checking}、未確認 ${counts.unlinked}`}>
+              aria-label={`接続済み ${counts.connected}、確認中 ${counts.checking}、未接続 ${counts.unlinked}`}>
               {STATUSES.map((status) => <i key={status} data-status={status} style={{ width: `${counts[status] / counts.all * 100}%` }} />)}
             </div>
           </div>
           <p>{counts.connected < counts.all
-            ? `残り ${counts.all - counts.connected} 系統の連携が完了すると、全施設のデータを同じ形式で出せます。`
+            ? `残り${counts.all - counts.connected}系統の連携が完了すると、全施設のデータを同じ形式で出力できます。`
             : "全系統が接続済みです。"}</p>
         </div>
-        <div className={styles.filters} role="group" aria-label="連携ステータスで絞り込み">
+        <div className={styles.filters} role="group" aria-label="接続状態で絞り込み">
           {FILTERS.map((value) => (
             <button key={value} type="button" aria-pressed={value === filter} onClick={() => setFilter(value)}>
               {LABELS[value]} <span>{counts[value]}</span>
@@ -135,7 +137,7 @@ export default function IntegrationsPage() {
       <div className={styles.layout}>
         <div className={styles.tablePane} tabIndex={0} role="region" aria-label="連携系統一覧">
           <table className={styles.systems}>
-            <thead><tr><th scope="col">系統名・連携方式</th><th scope="col">ステータス</th><th scope="col">取込状況・概要</th><th scope="col">最終同期・対象範囲</th></tr></thead>
+            <thead><tr><th scope="col">系統名・連携方式</th><th scope="col">接続状態</th><th scope="col">取込状況・概要</th><th scope="col">対象範囲・最終同期</th></tr></thead>
             <tbody>
               {visible.map((row) => (
                 <tr key={row.id} data-status={row.status} data-selected={system?.id === row.id}
@@ -149,17 +151,18 @@ export default function IntegrationsPage() {
                   </th>
                   <td><Badge status={row.status} /></td>
                   <td>{row.note}</td>
-                  <td><strong>{row.scopeNote}</strong><small>{row.lastSync}</small></td>
+                  <td><strong>{row.scopeNote}</strong><small>{row.lastSync}</small>
+                    {row.inspectionDue ? <small>点検期限：{row.inspectionDue}</small> : null}</td>
                 </tr>
               ))}
-              {!visible.length ? <tr><td className={styles.empty} colSpan={4}>該当する系統はありません</td></tr> : null}
+              {!visible.length ? <tr><td className={styles.empty} colSpan={4}>条件に一致する系統はありません。</td></tr> : null}
             </tbody>
           </table>
         </div>
         <aside className={styles.detailPane} ref={detail} id="integration-detail" aria-label="選択中の連携系統の詳細">
           {system ? (
             renderDetails(system)
-          ) : <p className={styles.empty}>表示する系統がありません</p>}
+          ) : <p className={styles.empty}>表示する連携系統がありません。</p>}
         </aside>
       </div>
       <div className={styles.mobileCards} aria-label="連携系統一覧">
@@ -179,7 +182,7 @@ export default function IntegrationsPage() {
             </article>
           );
         })}
-        {!visible.length ? <p className={styles.empty}>該当する系統はありません</p> : null}
+        {!visible.length ? <p className={styles.empty}>条件に一致する系統はありません。</p> : null}
       </div>
       <div className={styles.notice} role="status">{notice ? <span>{notice}</span> : null}</div>
     </section>

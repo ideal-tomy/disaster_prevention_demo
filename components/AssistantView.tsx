@@ -18,7 +18,7 @@ export function AssistantView({ showQ1 }: { showQ1: boolean }) {
   const [draft, setDraft] = useState("");
 
   const ask = (q: string) => {
-    const hit = QA.chips.find((chip) => chip.q === q);
+    const hit = QA.chips.find((chip) => chip.q === q || chip.previousQuestion === q);
     const answer = hit ? hit.a : QA.fallback;
     setMessages((prev) => [...prev, { role: "user", text: q }, { role: "ai", text: answer }]);
   };
@@ -27,7 +27,7 @@ export function AssistantView({ showQ1 }: { showQ1: boolean }) {
     <section>
       <div className="pageHead">
         <h2>AIアシスタント</h2>
-        <p>開設できる場所を、記録の数で返す</p>
+        <p>点検記録をもとに、避難所の開設判定とその根拠を回答します。</p>
       </div>
       <div className="chat">
         {messages.map((msg, index) => (
@@ -63,10 +63,10 @@ export function AssistantView({ showQ1 }: { showQ1: boolean }) {
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             aria-label="質問"
-            placeholder="記録にあることだけ返します"
+            placeholder="登録された記録に基づいて回答します"
           />
           <button type="submit" className="btn btnPrimary">
-            送る
+            送信
           </button>
         </form>
       </div>

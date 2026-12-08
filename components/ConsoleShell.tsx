@@ -59,7 +59,7 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
             <span className="brandMark" aria-hidden="true" />
             <div>
               <h1>防災施設コンソール</h1>
-              <p className="deskOnly">翠嶺市・施設の点検と開設判定</p>
+              <p className="deskOnly">翠嶺市｜施設点検・避難所の開設判定</p>
             </div>
           </Link>
         </div>
@@ -71,7 +71,7 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
           <Link
             href="/console/incident"
             className="pill pillWarn"
-            title="台風第14号接近。条件付きと、確認できていない施設が残っている"
+            title="台風第14号が接近しています。開設判定が「条件付き使用可」または「未確認」の施設があります。"
           >
             注意
           </Link>

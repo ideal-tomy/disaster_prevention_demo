@@ -3,13 +3,13 @@
 import { useRef, useState } from "react";
 import { useReview } from "@/components/ReviewState";
 import { useDocumentStamps } from "@/components/DocumentStampState";
-import { DEMO_DATE, DEMO_NOW, FACILITIES, FACILITY_DOCUMENTS, formatCapacity } from "@/data/suirei";
+import { DEMO_DATE, DEMO_NOW, FACILITIES, FACILITY_DOCUMENTS, formatCapacity, judgmentLabel } from "@/data/suirei";
 import styles from "./documents.module.css";
 
 const VIEWS = [
-  ["both", "2帳票並列"],
+  ["both", "両方を表示"],
   ["opening", "開設記録のみ"],
-  ["inspection", "点検簿のみ"]
+  ["inspection", "点検記録簿のみ"]
 ] as const;
 const FACILITY_KEYS = ["gym", "north", "east"] as const;
 type View = (typeof VIEWS)[number][0];
@@ -19,7 +19,7 @@ type DocumentData = (typeof FACILITY_DOCUMENTS)[FacilityKey];
 const FACILITY_NAMES = FACILITY_KEYS.map((key) => FACILITIES.find((item) => item.id === FACILITY_DOCUMENTS[key].facilityId)!);
 const STAMP_DATE = DEMO_DATE.slice(2).split("/").map(Number).join(".");
 const CONDITIONS = ["CAM-総合-E01", "K-F4", "K-G3"];
-const SHEET_TITLES = { opening: "避難所開設の記録（下書き）", inspection: "施設点検記録簿（抜粋）" };
+const SHEET_TITLES = { opening: "避難所開設記録（下書き）", inspection: "施設点検記録簿（抜粋）" };
 
 function Icon({ name }: { name: "opening" | "inspection" | "download" | "print" }) {
   const paths = {
@@ -33,7 +33,7 @@ function Icon({ name }: { name: "opening" | "inspection" | "download" | "print" 
 
 function downloadLedger(name: string, record: DocumentData) {
   const rows = [
-    ["対象施設", "最終記録日", "記録者", "設備項目", "状態", "記録内容・特記事項", "参照ID"],
+    ["対象施設", "最終記録日", "記録者", "設備項目", "点検状態", "記録内容・特記事項", "参照ID"],
     ...record.inspections.map((row) => [name, record.lastRecordDate, record.recorder, row.item, row.statusLabel, row.note, row.refId])
   ];
   const text = rows.map((row) => row.map((value) => `"${value.replaceAll('"', '""')}"`).join(",")).join("\r\n");
@@ -54,8 +54,8 @@ function SheetHeader({ kind, onPrint, onCsv }: { kind: Sheet; onPrint: () => voi
         {kind === "opening" ? <span className={styles.tag}>下書き</span> : null}
       </div>
       <div className={styles.sheetActions}>
-        {onCsv ? <button type="button" onClick={onCsv}>CSV</button> : null}
-        <button type="button" onClick={onPrint} title="印刷ダイアログで「PDFに保存」を選択"><Icon name="download" />PDF出力</button>
+        {onCsv ? <button type="button" onClick={onCsv}>CSV出力</button> : null}
+        <button type="button" onClick={onPrint} title="印刷画面で「PDFに保存」を選択してください。"><Icon name="download" />PDFに保存</button>
         <button type="button" onClick={onPrint}><Icon name="print" />印刷</button>
       </div>
     </header>
@@ -98,7 +98,7 @@ export default function DocumentsPage() {
       <div className={styles.toolbar}>
         <div className={styles.heading}>
           <h2>書類</h2>
-          <p>同じ記録から、開設の下書きと点検簿を自動生成</p>
+          <p>同じ記録から、避難所開設記録の下書きと施設点検記録簿を作成します。</p>
         </div>
         <div className={styles.controls}>
           <label className={styles.facilitySelect}>
@@ -117,7 +117,7 @@ export default function DocumentsPage() {
             ))}
           </div>
           <button type="button" className={styles.stampButton} aria-pressed={stamped} onClick={() => toggleStamp(facilityKey)}>
-            <span aria-hidden="true">印</span>{stamped ? "確認押印済（高木）" : "高木（総務）として確認押印"}
+            <span aria-hidden="true">印</span>{stamped ? "確認押印済み（高木）" : "高木（総務）として確認押印"}
           </button>
         </div>
         <details ref={exportMenu} className={styles.mobileExport} onKeyDown={(event) => {
@@ -131,8 +131,8 @@ export default function DocumentsPage() {
             {mobileSheet === "inspection" ? <button type="button" onClick={() => {
               if (exportMenu.current) exportMenu.current.open = false;
               downloadLedger(facility.name, record);
-            }}>CSV</button> : null}
-            {["PDF出力", "印刷"].map((label) => (
+            }}>CSV出力</button> : null}
+            {["PDFに保存", "印刷"].map((label) => (
               <button key={label} type="button" onClick={() => {
                 if (exportMenu.current) exportMenu.current.open = false;
                 print(mobileSheet);
@@ -141,8 +141,8 @@ export default function DocumentsPage() {
           </div>
         </details>
         <div className={`seg ${styles.mobileTabs}`} role="group" aria-label="帳票表示の切替">
-          <button type="button" aria-pressed={mobileSheet === "opening"} onClick={() => setView("opening")}>避難所開設の記録</button>
-          <button type="button" aria-pressed={mobileSheet === "inspection"} onClick={() => setView("inspection")}>施設点検記録簿</button>
+          <button type="button" aria-pressed={mobileSheet === "opening"} onClick={() => setView("opening")}>開設記録</button>
+          <button type="button" aria-pressed={mobileSheet === "inspection"} onClick={() => setView("inspection")}>点検記録簿</button>
         </div>
       </div>
       <div className={styles.scroll}>
@@ -162,7 +162,7 @@ export default function DocumentsPage() {
                 </div>
               </div>
               <div className={styles.verdict} data-verdict={record.verdictType}>
-                <strong>{record.verdictLabel}</strong>
+                <strong>開設判定：{judgmentLabel(facility.judgment)}</strong>
                 <h4>{record.conditionsTitle}</h4>
                 <ul>
                   {record.conditions.map((condition, index) => (
@@ -174,7 +174,7 @@ export default function DocumentsPage() {
               </div>
               <div>
                 <div className={styles.sectionTitle}>
-                  <h4>判定の根拠（自動紐付け）</h4><span>計 {record.evidences.length} 件</span>
+                  <h4>開設判定の根拠（自動で関連付け）</h4><span>計 {record.evidences.length} 件</span>
                 </div>
                 <ol className={styles.evidence}>
                   {record.evidences.map((item) => (
@@ -192,20 +192,20 @@ export default function DocumentsPage() {
               <div>
                 <h4 className={styles.approvalTitle}>確認・決裁欄</h4>
                 <div className={styles.approval}>
-                  <div><strong>起案（自動生成）</strong><div><span className={styles.tag}>システム起案済</span><time>{DEMO_NOW}</time></div></div>
+                  <div><strong>起案（自動作成）</strong><div><span className={styles.tag}>起案済み</span><time>{DEMO_NOW}</time></div></div>
                   <button type="button" aria-pressed={stamped} onClick={() => toggleStamp(facilityKey)}>
                     <strong>確認者（総務）</strong>
                     <span className={styles.stampCell}>
-                      {stamped ? <><span className={styles.seal}>高木<small>{STAMP_DATE}</small></span><small>押印済（クリックで取消）</small></>
-                        : <><span className={styles.tag} data-type="点検記録">クリックして押印</span><small>未確定（押印待ち）</small></>}
+                      {stamped ? <><span className={styles.seal}>高木<small>{STAMP_DATE}</small></span><small>確認押印を取り消す</small></>
+                        : <><span className={styles.tag} data-type="点検記録">確認押印する</span><small>確認押印待ち</small></>}
                     </span>
                   </button>
-                  <div><strong>決裁（本部長）</strong><div>未決裁<small>確認者押印後に回付</small></div></div>
+                  <div><strong>決裁（本部長）</strong><div>未決裁<small>確認押印後に回付</small></div></div>
                 </div>
               </div>
               <div className={styles.note}>
-                {facilityKey === "gym" ? <div>画像確認の確認者：{confirmer}</div> : null}
-                <div>※ モックデータです。実際の開設決定は本部長決裁を経て確定します。</div>
+                {facilityKey === "gym" ? <div>画像確認の担当者：{confirmer}</div> : null}
+                <div>※ この帳票はデモデータを使用しています。実際の開設は、本部長の決裁後に確定します。</div>
               </div>
             </div>
           </article>
@@ -219,7 +219,7 @@ export default function DocumentsPage() {
               </dl>
               <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="設備別点検記録">
                 <table className={styles.table} role="table">
-                  <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">設備項目</th><th scope="col" role="columnheader">状態</th><th scope="col" role="columnheader">記録内容・特記事項</th><th scope="col" role="columnheader">参照ID</th></tr></thead>
+                  <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">設備項目</th><th scope="col" role="columnheader">点検状態</th><th scope="col" role="columnheader">記録内容・特記事項</th><th scope="col" role="columnheader">参照ID</th></tr></thead>
                   <tbody role="rowgroup">
                     {record.inspections.map((row) => {
                       const linked = record.evidences.some((item) => item.refId === row.refId);
@@ -231,7 +231,7 @@ export default function DocumentsPage() {
                           <td role="cell"><span className={styles.tag} data-status={row.status}>{row.statusLabel}</span></td>
                           <td role="cell">{row.note}</td>
                           <td role="cell">{linked ? (
-                            <button type="button" className={styles.tag} aria-label={`根拠 ${row.refId} を強調`}
+                            <button type="button" className={styles.tag} aria-label={`参照ID ${row.refId} の関連記録を強調`}
                               aria-pressed={selectedRef === row.refId} onClick={() => selectReference(row.refId)}>{row.refId}</button>
                           ) : row.refId === "—" ? "—" : <span className={styles.tag}>{row.refId}</span>}</td>
                         </tr>
@@ -241,10 +241,10 @@ export default function DocumentsPage() {
                 </table>
               </div>
               <div className={styles.summary}>
-                <span>点検済み：<strong>{checked}/{record.inspections.length}</strong> 項目</span>
-                <strong data-alert={alerts > 0}>要対応・期限切れ：{alerts} 件</strong>
-                <span>未記録：<strong>{record.inspections.length - checked}</strong> 件</span>
-                <small>台帳同期済</small>
+                <span>記録あり：<strong>{checked}/{record.inspections.length}</strong> 項目</span>
+                <strong data-alert={alerts > 0}>対応が必要・期限切れ：{alerts} 件</strong>
+                <span>記録なし：<strong>{record.inspections.length - checked}</strong> 件</span>
+                <small>台帳と同期済み</small>
               </div>
             </div>
           </article>

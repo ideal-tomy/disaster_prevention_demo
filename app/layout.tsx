@@ -12,7 +12,7 @@ const sans = Noto_Sans_JP({
 
 export const metadata: Metadata = {
   title: "防災施設コンソール",
-  description: "翠嶺市の点検記録と、避難所として使えるかを同じ一覧で見るデモです。"
+  description: "翠嶺市の施設点検記録と、避難所の開設判定を同じ一覧で確認できるデモです。"
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
